@@ -67,6 +67,11 @@ BUDGET_JOBS = [
     {"name": "openfga-cap-16", "split": "heldout", "max_tokens": 16, "seeds": 3},
     {"name": "openfga-cap-32", "split": "heldout", "max_tokens": 32, "seeds": 3},
 ]
+# Which training tasks carry a gradient at all: the config's own group size, temperature and cap,
+# over the whole training split. A task whose eight samples score alike is dropped before the run.
+SCREEN_JOBS = [
+    {"name": "screen-train", "split": "train", "max_tokens": 2048, "seeds": 8, "temperature": 1.0},
+]
 # Eight tasks, one seed, a short cap: proves the image, the server and the scorer for pennies.
 SMOKE_JOBS = [{"name": "smoke", "split": "heldout", "max_tokens": 512, "seeds": 1, "limit": 8}]
 PHASES = {
@@ -74,6 +79,7 @@ PHASES = {
     "base": BASE_JOBS,
     "spread": SPREAD_JOBS,
     "budget": BUDGET_JOBS,
+    "screen": SCREEN_JOBS,
     "calibration": CALIBRATION_JOBS,
     "all": [*BASE_JOBS, *SPREAD_JOBS],
 }
@@ -155,8 +161,9 @@ def _host_facts(model: str, gpu: str) -> dict:
 class _Status:
     """The live record of one run: the stage it is in, what each job did, and the GPU trace."""
 
-    def __init__(self, run_id: str, jobs: list[dict], facts: dict, model: str, gpu: str) -> None:
+    def __init__(self, run_id: str, jobs: list[dict], facts: dict, model: str, gpu: str, slot: str) -> None:
         self.started = time.time()
+        self.slot = slot
         self.state = {
             "run_id": run_id,
             "kind": "measurement",
@@ -175,7 +182,7 @@ class _Status:
     def _publish(self) -> None:
         self.state["updated_at"] = time.time()
         self.state["elapsed_seconds"] = round(self.state["updated_at"] - self.started, 1)
-        progress[STATUS_KEY] = self.state
+        progress[self.slot] = self.state
 
     def _sample_until_stopped(self) -> None:
         while not self._stop.is_set():
@@ -344,11 +351,11 @@ def _run_job(job: dict, out: Path, watched: Path, model: str) -> dict:
     volumes={"/cache": cache, "/results": archive},
     timeout=4 * 60 * 60,
 )
-def measure(jobs: list[dict], run_id: str, model: str, gpu: str) -> dict:
-    out = Path("/cache/run")
+def measure(jobs: list[dict], run_id: str, model: str, gpu: str, slot: str = STATUS_KEY) -> dict:
+    out = Path("/cache/run" if slot == STATUS_KEY else f"/cache/run-{slot}")
     facts = _host_facts(model, gpu)
     print(json.dumps(facts, indent=2), flush=True)
-    status = _Status(run_id, jobs, facts, model, gpu)
+    status = _Status(run_id, jobs, facts, model, gpu, slot)
     status.start()
     watched = out / "progress.json"
 
@@ -419,13 +426,13 @@ def status():
 
 
 @app.local_entrypoint()
-def main(phase: str = "base", model: str = "", gpu: str = "", out: str = "") -> None:
+def main(phase: str = "base", model: str = "", gpu: str = "", slot: str = "", out: str = "") -> None:
     if phase not in PHASES:
         raise SystemExit(f"--phase must be one of {sorted(PHASES)}")
     model, gpu = model or MODEL, gpu or GPU
     run_id = f"{phase}-{time.strftime('%Y%m%d-%H%M%S')}"
     print(f"{run_id}: {model} on {gpu}", flush=True)
-    result = measure.with_options(gpu=gpu).remote(PHASES[phase], run_id, model, gpu)
+    result = measure.with_options(gpu=gpu).remote(PHASES[phase], run_id, model, gpu, slot or STATUS_KEY)
     destination = Path(out or os.environ.get("HALO_FT_OUT", "/tmp/ft_cyber_auth")) / f"{run_id}.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(result, indent=2))
