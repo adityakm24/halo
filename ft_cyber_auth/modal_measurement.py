@@ -255,7 +255,7 @@ class _Status:
                 job.update(
                     state="done",
                     seconds=round(seconds, 1),
-                    samples=score["samples"],
+                    samples=score.get("samples", pooled.get("n", 0)),
                     strict=pooled["strict"],
                     dense=pooled["dense"],
                     mean_completion_tokens=pooled["mean_completion_tokens"],

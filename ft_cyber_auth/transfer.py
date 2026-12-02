@@ -185,6 +185,8 @@ def main() -> None:
         "seeds": args.seeds,
         "temperature": args.temperature,
         "max_tokens": args.max_tokens,
+        "samples": len(records),
+        "tasks": len(rows),
         "pooled": {"all": _summary(records), **{d: _summary(v) for d, v in sorted(by_domain.items())}},
     }
     if args.trajectories:
