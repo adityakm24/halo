@@ -75,6 +75,27 @@ BUDGET_JOBS = [
 SCREEN_JOBS = [
     {"name": "screen-train", "split": "train", "max_tokens": 2048, "seeds": 8, "temperature": 1.0},
 ]
+# A corpus nobody here wrote: same question, other people's examples, a one-word answer.
+TRANSFER_JOBS = [
+    {
+        "name": "transfer-native",
+        "split": "transfer",
+        "scorer": "transfer",
+        "track": "native",
+        "max_tokens": 16,
+        "seeds": 1,
+        "temperature": 0.0,
+    },
+    {
+        "name": "transfer-language",
+        "split": "transfer",
+        "scorer": "transfer",
+        "track": "language",
+        "max_tokens": 16,
+        "seeds": 1,
+        "temperature": 0.0,
+    },
+]
 # Eight tasks, one seed, a short cap: proves the image, the server and the scorer for pennies.
 SMOKE_JOBS = [{"name": "smoke", "split": "heldout", "max_tokens": 512, "seeds": 1, "limit": 8}]
 PHASES = {
@@ -84,10 +105,13 @@ PHASES = {
     "budget": BUDGET_JOBS,
     "screen": SCREEN_JOBS,
     "trained": [*BASE_JOBS, *CALIBRATION_JOBS],
+    "transfer": TRANSFER_JOBS,
     "calibration": CALIBRATION_JOBS,
     "all": [*BASE_JOBS, *SPREAD_JOBS],
 }
-SCORER_FLAGS = ("temperature", "limit", "family", "measured_only")
+SCORER_FLAGS = ("temperature", "limit", "family", "measured_only", "track")
+#: The transfer corpus, downloaded beside the bundle and scored by its own module.
+TRANSFER_DATA = "/cache/transfer/authorizationpairs.jsonl"
 
 serving = (
     modal.Image.debian_slim(python_version="3.12")
@@ -223,6 +247,9 @@ class _Status:
     def finish_job(self, name: str, score: dict, seconds: float) -> None:
         self._watched = None
         pooled = score["pooled"]["all"]
+        pooled = {"strict": pooled.get("accuracy", pooled.get("strict", 0.0)), **pooled}
+        pooled.setdefault("dense", pooled.get("accuracy", 0.0))
+        pooled.setdefault("truncated", 0.0)
         for job in self.state["jobs"]:
             if job["name"] == name:
                 job.update(
@@ -320,16 +347,18 @@ def _wait_until_healthy(server: subprocess.Popen, log: Path) -> float:
 
 
 def _run_job(job: dict, out: Path, watched: Path, served: str) -> dict:
-    """Scores one split at one token budget; returns the scorer's own result document."""
+    """Scores one job with the module it names; returns that scorer's own result document."""
     result = out / "scores" / f"{job['name']}.json"
+    source = (
+        ["--data", TRANSFER_DATA]
+        if job.get("scorer") == "transfer"
+        else ["--dataset", str(out / "data"), "--split", job["split"]]
+    )
     command = [
         "python",
         "-m",
-        "ft_cyber_auth.score",
-        "--dataset",
-        str(out / "data"),
-        "--split",
-        job["split"],
+        f"ft_cyber_auth.{job.get('scorer', 'score')}",
+        *source,
         "--base_url",
         f"http://127.0.0.1:{SERVER_PORT}/v1",
         "--model",

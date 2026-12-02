@@ -189,6 +189,7 @@ ignore = [
 # The competition submission's two CLIs — the dataset build and the scorer: printed JSON is their interface.
 "ft_cyber_auth/prepare.py" = ["T20"]
 "ft_cyber_auth/score.py" = ["T20"]
+"ft_cyber_auth/transfer.py" = ["T20"]
 # The Modal measurement driver: its printed table and host facts are the record of a run.
 "ft_cyber_auth/modal_measurement.py" = ["T20"]
 "ft_cyber_auth/modal_training.py" = ["T20"]
