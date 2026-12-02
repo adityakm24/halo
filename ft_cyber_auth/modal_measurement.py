@@ -1,0 +1,415 @@
+"""Runs the measurement on one Modal GPU: builds the dataset, serves a model, scores it.
+
+    modal deploy ft_cyber_auth/modal_measurement.py      # once, for the live status URL
+    modal run ft_cyber_auth/modal_measurement.py --phase base
+
+Model and GPU are per-run inputs, so the same harness scores any checkpoint. Progress
+and GPU samples go to a shared dict that a web endpoint serves while a run is live.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import shutil
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import modal
+
+MODEL = os.environ.get("FT_MEASURE_MODEL", "Qwen/Qwen3-4B-Instruct-2507")
+GPU = os.environ.get("FT_MEASURE_GPU", "L40S")
+VLLM_VERSION = "0.32.0"
+SERVED_CONTEXT = 36864
+GPU_MEMORY_UTILIZATION = 0.90
+SERVER_PORT = 8000
+SERVER_READY_TIMEOUT_SECONDS = 1800
+SERVER_POLL_SECONDS = 5.0
+SAMPLE_SECONDS = 3.0
+SAMPLE_HISTORY = 400
+STATUS_KEY = "status"
+#: The status endpoint is unauthenticated, so its label carries a random suffix: the numbers
+#: it serves are this submission's, and the competition runs on private forks until judging.
+STATUS_LABEL = os.environ.get("FT_STATUS_LABEL", "ft-cyber-auth-status-d56253fe741bb4c0")
+GPU_QUERY = "utilization.gpu,memory.used,memory.total,power.draw,temperature.gpu"
+ARCHIVE_URL = "https://huggingface.co/datasets/harness-hub/agent-tasks/resolve/main/bundles/cyber-authorization.tar.gz"
+CATALOG_URL = "https://huggingface.co/datasets/harness-hub/UltraTerminal/resolve/main/data/cyber.jsonl"
+
+# Accuracy at three token caps, three seeds each, at the scorer's own sampling defaults.
+BASE_JOBS = [
+    {"name": "heldout-8192", "split": "heldout", "max_tokens": 8192, "seeds": 3},
+    {"name": "heldout-16384", "split": "heldout", "max_tokens": 16384, "seeds": 3},
+    {"name": "heldout-32768", "split": "heldout", "max_tokens": 32768, "seeds": 3},
+    {"name": "eval-8192", "split": "eval", "max_tokens": 8192, "seeds": 3},
+    {"name": "cedar_probe-8192", "split": "cedar_probe", "max_tokens": 8192, "seeds": 3},
+]
+# What GRPO would see: the training config's temperature, token budget and group size.
+SPREAD_JOBS = [
+    {"name": "spread-cedar_probe", "split": "cedar_probe", "max_tokens": 2048, "seeds": 8, "temperature": 1.0},
+    {"name": "spread-heldout", "split": "heldout", "max_tokens": 2048, "seeds": 8, "temperature": 1.0},
+    {"name": "spread-eval", "split": "eval", "max_tokens": 2048, "seeds": 8, "temperature": 1.0},
+]
+# The control arm: the 113 Cedar tasks the dataset itself measured, at its own 8 attempts each.
+CALIBRATION_JOBS = [
+    {"name": "published-113", "split": "all", "max_tokens": 8192, "seeds": 8, "measured_only": True},
+]
+# Eight tasks, one seed, a short cap: proves the image, the server and the scorer for pennies.
+SMOKE_JOBS = [{"name": "smoke", "split": "heldout", "max_tokens": 512, "seeds": 1, "limit": 8}]
+PHASES = {
+    "smoke": SMOKE_JOBS,
+    "base": BASE_JOBS,
+    "spread": SPREAD_JOBS,
+    "calibration": CALIBRATION_JOBS,
+    "all": [*BASE_JOBS, *SPREAD_JOBS],
+}
+SCORER_FLAGS = ("temperature", "limit", "family", "measured_only")
+
+serving = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install(f"vllm=={VLLM_VERSION}", "huggingface_hub[hf_transfer]")
+    .env(
+        {
+            "HF_HUB_ENABLE_HF_TRANSFER": "1",
+            "HF_HOME": "/cache/hf",
+            "VLLM_ENFORCE_STRICT_TOOL_CALLING": "0",
+            # FlashInfer cannot JIT here (no nvcc, no ninja, no cubin wheel), and vLLM
+            # otherwise picks it for top-p/top-k and dies in sampler warm-up.
+            "VLLM_USE_FLASHINFER_SAMPLER": "0",
+        }
+    )
+    .add_local_dir(
+        str(Path(__file__).parent),
+        remote_path="/root/ft_cyber_auth",
+        ignore=["__pycache__", "*.pyc"],
+    )
+)
+reporting = modal.Image.debian_slim(python_version="3.12").pip_install("fastapi[standard]==0.115.12")
+app = modal.App("ft-cyber-auth-measurement")
+cache = modal.Volume.from_name("ft-cyber-auth-cache", create_if_missing=True)
+archive = modal.Volume.from_name("ft-cyber-auth-results", create_if_missing=True)
+progress = modal.Dict.from_name("ft-cyber-auth-progress", create_if_missing=True)
+
+
+def _gpu_sample() -> dict:
+    """One nvidia-smi reading, or the reason it could not be taken."""
+    probe = subprocess.run(
+        ["nvidia-smi", f"--query-gpu={GPU_QUERY}", "--format=csv,noheader,nounits"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if probe.returncode != 0:
+        return {"error": probe.stderr.strip()[:200]}
+    fields = [field.strip() for field in probe.stdout.strip().splitlines()[0].split(",")]
+    names = ("utilization_percent", "memory_used_mib", "memory_total_mib", "power_watts", "temperature_c")
+    reading: dict = {}
+    for name, field in zip(names, fields, strict=False):
+        try:
+            reading[name] = float(field)
+        except ValueError:
+            reading[name] = None
+    return reading
+
+
+def _host_facts() -> dict:
+    """GPU, disk and memory as the container sees them, recorded beside the numbers."""
+    usage = shutil.disk_usage("/cache")
+    meminfo = Path("/proc/meminfo").read_text().splitlines()
+    return {
+        "gpu": GPU,
+        "model": MODEL,
+        "vllm_version": VLLM_VERSION,
+        "gpu_sample": _gpu_sample(),
+        "cache_free_gib": round(usage.free / 1024**3, 1),
+        "host_mem": next((line for line in meminfo if line.startswith("MemAvailable")), "").strip(),
+    }
+
+
+class _Status:
+    """The live record of one run: the stage it is in, what each job did, and the GPU trace."""
+
+    def __init__(self, run_id: str, jobs: list[dict], facts: dict) -> None:
+        self.started = time.time()
+        self.state = {
+            "run_id": run_id,
+            "kind": "measurement",
+            "model": MODEL,
+            "gpu": GPU,
+            "host": facts,
+            "stage": "starting",
+            "started_at": self.started,
+            "jobs": [{"name": job["name"], "split": job["split"], "state": "pending"} for job in jobs],
+            "samples": [],
+        }
+        self._watched: Path | None = None
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._sample_until_stopped, daemon=True)
+
+    def _publish(self) -> None:
+        self.state["updated_at"] = time.time()
+        self.state["elapsed_seconds"] = round(self.state["updated_at"] - self.started, 1)
+        progress[STATUS_KEY] = self.state
+
+    def _sample_until_stopped(self) -> None:
+        while not self._stop.is_set():
+            sample = {"at": time.time(), **_gpu_sample()}
+            if self._watched and self._watched.exists():
+                with contextlib.suppress(json.JSONDecodeError, OSError):
+                    sample["requests"] = json.loads(self._watched.read_text())
+            self.state["samples"] = [*self.state["samples"][-(SAMPLE_HISTORY - 1) :], sample]
+            self._publish()
+            self._stop.wait(SAMPLE_SECONDS)
+
+    def start(self) -> None:
+        self._publish()
+        self._thread.start()
+
+    def stop(self, stage: str) -> None:
+        self.state["stage"] = stage
+        self._stop.set()
+        self._thread.join(timeout=10)
+        self._publish()
+
+    def enter(self, stage: str) -> None:
+        self.state["stage"] = stage
+        self._publish()
+
+    def watch_job(self, name: str, watched: Path) -> None:
+        self._watched = watched
+        self.state["stage"] = f"scoring {name}"
+        for job in self.state["jobs"]:
+            if job["name"] == name:
+                job.update(state="running", started_at=time.time())
+        self._publish()
+
+    def finish_job(self, name: str, score: dict, seconds: float) -> None:
+        self._watched = None
+        pooled = score["pooled"]["all"]
+        for job in self.state["jobs"]:
+            if job["name"] == name:
+                job.update(
+                    state="done",
+                    seconds=round(seconds, 1),
+                    samples=score["samples"],
+                    strict=pooled["strict"],
+                    dense=pooled["dense"],
+                    mean_completion_tokens=pooled["mean_completion_tokens"],
+                    truncated=pooled["truncated"],
+                )
+        self._publish()
+
+
+def _download(url: str, target: Path) -> None:
+    if target.exists():
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(url, timeout=600) as response, target.open("wb") as handle:
+        shutil.copyfileobj(response, handle)
+
+
+def _build_dataset(out: Path) -> dict:
+    """Downloads the published bundle, verifies it and writes tasks.jsonl; returns the report."""
+    downloads = out / "download"
+    _download(ARCHIVE_URL, downloads / "cyber-authorization.tar.gz")
+    _download(CATALOG_URL, downloads / "cyber.jsonl")
+    subprocess.run(
+        [
+            "python",
+            "-m",
+            "ft_cyber_auth.prepare",
+            "--archive",
+            str(downloads / "cyber-authorization.tar.gz"),
+            "--catalog",
+            str(downloads / "cyber.jsonl"),
+            "--out",
+            str(out / "data"),
+            "--extract-to",
+            str(out / "data" / "bundle"),
+        ],
+        cwd="/root",
+        check=True,
+    )
+    return json.loads((out / "data" / "report.json").read_text())
+
+
+def _server_failure(log: Path, reason: str) -> RuntimeError:
+    """Prints the server's whole log — the root cause sits above its shutdown trace — and returns the error."""
+    print(log.read_text(), flush=True)
+    return RuntimeError(f"{reason}; the vllm log is printed above")
+
+
+def _serve_model(log: Path) -> subprocess.Popen:
+    log.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        "vllm",
+        "serve",
+        MODEL,
+        "--port",
+        str(SERVER_PORT),
+        "--return-tokens-as-token-ids",
+        "--max-model-len",
+        str(SERVED_CONTEXT),
+        "--gpu-memory-utilization",
+        str(GPU_MEMORY_UTILIZATION),
+    ]
+    with log.open("w") as handle:
+        return subprocess.Popen(command, stdout=handle, stderr=subprocess.STDOUT, cwd="/root")
+
+
+def _wait_until_healthy(server: subprocess.Popen, log: Path) -> float:
+    """Seconds the server took to answer /health; raises with the server's log if it never does."""
+    deadline = time.monotonic() + SERVER_READY_TIMEOUT_SECONDS
+    started = time.monotonic()
+    while time.monotonic() < deadline:
+        if server.poll() is not None:
+            raise _server_failure(log, f"vllm exited with {server.returncode}")
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{SERVER_PORT}/health", timeout=10) as response:
+                if response.status == 200:
+                    return round(time.monotonic() - started, 1)
+        except (urllib.error.URLError, TimeoutError):
+            time.sleep(SERVER_POLL_SECONDS)
+    raise _server_failure(log, f"vllm did not become healthy in {SERVER_READY_TIMEOUT_SECONDS}s")
+
+
+def _run_job(job: dict, out: Path, watched: Path) -> dict:
+    """Scores one split at one token budget; returns the scorer's own result document."""
+    result = out / "scores" / f"{job['name']}.json"
+    command = [
+        "python",
+        "-m",
+        "ft_cyber_auth.score",
+        "--dataset",
+        str(out / "data"),
+        "--split",
+        job["split"],
+        "--base_url",
+        f"http://127.0.0.1:{SERVER_PORT}/v1",
+        "--model",
+        MODEL,
+        "--max_tokens",
+        str(job["max_tokens"]),
+        "--seeds",
+        str(job["seeds"]),
+        "--out",
+        str(result),
+        "--progress",
+        str(watched),
+        "--trajectories",
+        str(out / "trajectories" / f"{job['name']}.jsonl"),
+    ]
+    for flag in SCORER_FLAGS:
+        if flag not in job:
+            continue
+        if job[flag] is True:
+            command.append(f"--{flag}")
+        else:
+            command += [f"--{flag}", str(job[flag])]
+    subprocess.run(command, cwd="/root", check=True, stdout=subprocess.DEVNULL)
+    return json.loads(result.read_text())
+
+
+@app.function(
+    image=serving,
+    gpu=GPU,
+    cpu=8.0,
+    memory=32768,
+    volumes={"/cache": cache, "/results": archive},
+    timeout=4 * 60 * 60,
+)
+def measure(jobs: list[dict], run_id: str) -> dict:
+    out = Path("/cache/run")
+    facts = _host_facts()
+    print(json.dumps(facts, indent=2), flush=True)
+    status = _Status(run_id, jobs, facts)
+    status.start()
+    watched = out / "progress.json"
+
+    try:
+        status.enter("building the dataset")
+        report = _build_dataset(out)
+        status.enter("starting the server")
+        log = out / "vllm.log"
+        server = _serve_model(log)
+        try:
+            ready_seconds = _wait_until_healthy(server, log)
+            status.state["server_ready_seconds"] = ready_seconds
+            scores = {}
+            for job in jobs:
+                started = time.monotonic()
+                status.watch_job(job["name"], watched)
+                scores[job["name"]] = _run_job(job, out, watched)
+                seconds = time.monotonic() - started
+                status.finish_job(job["name"], scores[job["name"]], seconds)
+                print(f"{job['name']}: {round(seconds, 1)}s", flush=True)
+        finally:
+            server.terminate()
+            server.wait(timeout=120)
+    except BaseException as error:
+        status.stop(f"failed: {type(error).__name__}")
+        raise
+
+    result = {
+        "run_id": run_id,
+        "model": MODEL,
+        "host": facts,
+        "server_ready_seconds": ready_seconds,
+        "dataset_report": report,
+        "scores": scores,
+        "gpu_samples": status.state["samples"],
+    }
+    target = Path("/results") / f"{run_id}.json"
+    target.write_text(json.dumps(result, indent=2))
+    archive.commit()
+    status.stop("done")
+    return result
+
+
+IDLE_STATUS = {"stage": "idle", "jobs": [], "samples": []}
+
+
+@app.function(image=reporting, min_containers=0)
+@modal.asgi_app(label=STATUS_LABEL)
+def status():
+    """Serves the live run record for a dashboard to poll. Read-only; no credentials pass through."""
+
+    async def serve(scope, receive, send) -> None:
+        body = json.dumps(progress.get(STATUS_KEY) or IDLE_STATUS).encode()
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 200,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"access-control-allow-origin", b"*"),
+                    (b"cache-control", b"no-store"),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})
+
+    return serve
+
+
+@app.local_entrypoint()
+def main(phase: str = "base", out: str = "") -> None:
+    if phase not in PHASES:
+        raise SystemExit(f"--phase must be one of {sorted(PHASES)}")
+    run_id = f"{phase}-{time.strftime('%Y%m%d-%H%M%S')}"
+    print(f"{run_id}: {MODEL} on {GPU}", flush=True)
+    result = measure.remote(PHASES[phase], run_id)
+    destination = Path(out or os.environ.get("HALO_FT_OUT", "/tmp/ft_cyber_auth")) / f"{run_id}.json"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(result, indent=2))
+    for name, score in result["scores"].items():
+        pooled = score["pooled"]["all"]
+        print(
+            f"{name:22s} strict={pooled['strict']:.4f} dense={pooled['dense']:.4f} "
+            f"tokens={pooled['mean_completion_tokens']:.0f} truncated={pooled['truncated']:.3f}"
+        )
+    print(f"wrote {destination}")

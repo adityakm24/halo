@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 import sys
 import urllib.error
@@ -27,6 +28,8 @@ SYSTEM_PROMPT = (
     "requests, then answer with exactly one JSON object in the shape the task asks for, and nothing else."
 )
 REQUEST_TIMEOUT_SECONDS = 600
+#: Attempts behind every published pass rate in the catalog, all 113 of them.
+PUBLISHED_ATTEMPTS = 8
 
 
 def _post(base_url: str, api_key: str | None, body: dict) -> dict:
@@ -86,6 +89,53 @@ def _aggregate(records: list[dict]) -> dict:
     return out
 
 
+def _wilson95(solved: int, attempts: int) -> tuple[float, float]:
+    """The 95% Wilson score interval for a binomial rate, the interval the catalog reports."""
+    if attempts == 0:
+        return (0.0, 0.0)
+    z = 1.959963984540054
+    rate = solved / attempts
+    denominator = 1 + z**2 / attempts
+    centre = (rate + z**2 / (2 * attempts)) / denominator
+    half = z * math.sqrt(rate * (1 - rate) / attempts + z**2 / (4 * attempts**2)) / denominator
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def _calibration(records: list[dict], published: dict[str, float]) -> dict | None:
+    """Our per-task pass rate against the rate the dataset published for the same task."""
+    by_task: dict[str, list[dict]] = defaultdict(list)
+    for record in records:
+        if record["task_id"] in published:
+            by_task[record["task_id"]].append(record)
+    if not by_task:
+        return None
+    ours: list[float] = []
+    theirs: list[float] = []
+    inside = 0
+    for task_id, rows in sorted(by_task.items()):
+        rate = sum(round(row["strict"]) for row in rows) / len(rows)
+        low, high = _wilson95(round(published[task_id] * PUBLISHED_ATTEMPTS), PUBLISHED_ATTEMPTS)
+        ours.append(rate)
+        theirs.append(published[task_id])
+        inside += low <= rate <= high
+    out = {
+        "tasks": len(ours),
+        "attempts_each": len(next(iter(by_task.values()))),
+        "published_attempts_each": PUBLISHED_ATTEMPTS,
+        "our_pooled_pass_rate": round(statistics.fmean(ours), 6),
+        "published_pooled_pass_rate": round(statistics.fmean(theirs), 6),
+        "tasks_inside_published_wilson95": inside,
+        "share_inside_published_wilson95": round(inside / len(ours), 6),
+        "our_never_solved": sum(1 for rate in ours if rate == 0),
+        "published_never_solved": sum(1 for rate in theirs if rate == 0),
+        "our_mixed_outcome": sum(1 for rate in ours if 0 < rate < 1),
+        "published_mixed_outcome": sum(1 for rate in theirs if 0 < rate < 1),
+    }
+    if len(set(ours)) > 1 and len(set(theirs)) > 1:
+        out["pearson_correlation"] = round(statistics.correlation(ours, theirs), 6)
+    return out
+
+
 def _spread(records: list[dict]) -> dict:
     """The within-task reward spread across seeds: what GRPO can actually learn from.
 
@@ -124,6 +174,10 @@ def main() -> None:
     parser.add_argument("--seeds", type=int, default=3)
     parser.add_argument("--concurrency", type=int, default=16)
     parser.add_argument("--limit", type=int, default=None, help="score only the first N tasks of the split")
+    parser.add_argument(
+        "--measured_only", action="store_true", help="keep only tasks the catalog published a pass rate for"
+    )
+    parser.add_argument("--progress", type=Path, default=None, help="write {done,total} here as work completes")
     parser.add_argument("--out", type=Path, default=None, help="where to write the full result")
     parser.add_argument("--trajectories", type=Path, default=None, help="write every sampled answer here as JSONL")
     args = parser.parse_args()
@@ -133,6 +187,8 @@ def main() -> None:
         tasks = [task for task in tasks if task["split"] == args.split]
     if args.family:
         tasks = [task for task in tasks if task["family"] == args.family]
+    if args.measured_only:
+        tasks = [task for task in tasks if task.get("shipped_pass_rate") is not None]
     if args.limit:
         tasks = tasks[: args.limit]
     if not tasks:
@@ -164,8 +220,20 @@ def main() -> None:
             "answer": text,
         }
 
+    counted = {"done": 0, "total": len(jobs)}
+
+    def note_progress() -> None:
+        if args.progress:
+            args.progress.parent.mkdir(parents=True, exist_ok=True)
+            args.progress.write_text(json.dumps(counted))
+
+    note_progress()
+    records = []
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
-        records = list(pool.map(run, jobs))
+        for record in pool.map(run, jobs):
+            records.append(record)
+            counted["done"] += 1
+            note_progress()
 
     failed = [
         record
@@ -192,6 +260,14 @@ def main() -> None:
         },
         "pooled": _aggregate(records),
         "reward_spread": _spread(records),
+        "calibration": _calibration(
+            records,
+            {
+                task["task_id"]: task["shipped_pass_rate"]
+                for task in tasks
+                if task.get("shipped_pass_rate") is not None
+            },
+        ),
     }
     if args.trajectories:
         args.trajectories.parent.mkdir(parents=True, exist_ok=True)
