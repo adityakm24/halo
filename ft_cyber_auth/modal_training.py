@@ -23,7 +23,13 @@ GPU = os.environ.get("FT_TRAIN_GPU", "H100")
 REPO = "/workspace"
 STAGES = {
     "sft": ("scripts/training/sft.py", "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft.yaml"),
+    "offline_grpo": (
+        "scripts/training/grpo/offline.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo.yaml",
+    ),
 }
+#: Where the merged SFT checkpoint lands, which the GRPO config trains from.
+MERGED = "/cache/models/sft-merged"
 
 image = (
     modal.Image.from_registry(HALO_IMAGE, add_python=None)
@@ -80,6 +86,30 @@ def check() -> dict:
     }
     print(json.dumps(found, indent=2), flush=True)
     return found
+
+
+@app.function(image=image, gpu=GPU, timeout=60 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
+def merge(adapter: str, output: str = MERGED) -> dict:
+    """Folds a LoRA adapter into its base, so the next stage trains from the policy that sampled."""
+    log = Path(f"/cache/logs/merge-{time.strftime('%Y%m%d-%H%M%S')}.log")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        "python",
+        "scripts/after_training/merge_peft_adapters.py",
+        "--adapter_dir",
+        adapter,
+        "--output_dir",
+        output,
+    ]
+    with log.open("w") as handle:
+        completed = subprocess.run(command, cwd=REPO, stdout=handle, stderr=subprocess.STDOUT, check=False)
+    tail = log.read_text()[-3000:]
+    cache.commit()
+    if completed.returncode != 0:
+        print(tail, flush=True)
+        raise RuntimeError(f"merge exited with {completed.returncode}; its log is above")
+    produced = Path(output)
+    return {"output": output, "files": sorted(p.name for p in produced.glob("*"))[:20], "tail": tail[-800:]}
 
 
 @app.function(image=image, gpu=GPU, timeout=4 * 60 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)

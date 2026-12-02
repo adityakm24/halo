@@ -1,0 +1,70 @@
+# Offline GRPO — the second stage, over completions the SFT'd model drew from itself.
+#
+# SFT fixed the cases the base model got identically wrong, which is what GRPO cannot reach. It also
+# taught our corpus's deny-heavy label prior: on an independently written corpus the SFT'd model's
+# ALLOW rate fell from 55% to 27% and it scored below the always-ALLOW floor. GRPO scores whether an
+# answer is right, not how often a label appears, so it is the stage that can push back on that.
+#
+# The data is ft_cyber_auth/prepare.py's training split, sampled eight times per task by the SFT'd
+# model at temperature 1.0, scored by the dense reward, keeping only groups whose samples disagree:
+# 280 of 783 tasks. Groups that agree carry no gradient, and drop_degenerate_groups catches any left.
+# Launch:
+#   torchrun --nproc_per_node=1 scripts/training/grpo/offline.py <this config>
+
+# --- Model ---
+# The SFT adapter merged into its base, so the completions came from the policy being trained.
+model_name_or_path: /cache/models/sft-merged
+
+# --- Dataset ---
+dataset:
+- /cache/run/data/offline_grpo.jsonl
+test_size: 0.05
+
+# --- Offline GRPO ---
+loss_type: dapo                   # token mean per optimizer step, each row weighted 1/group_size
+advantage_method: z_norm          # the group-relative standardisation GRPO is named for
+drop_degenerate_groups: true      # a group whose samples all scored alike teaches nothing
+initial_min_log_prob: -0.5        # schedules to -3.0
+kl_beta: 0.0                      # no reference penalty: the reward is the whole objective here
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+lora_task_type: CAUSAL_LM
+
+# --- Training ---
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8
+num_train_epochs: 2.0
+learning_rate: 5.0e-06
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# --- Sequence lengths ---
+max_prompt_length: 2048           # the longest task prompt is about 1,530 tokens
+max_completion_length: 512        # the longest answer is about 150
+
+# --- Output ---
+output_dir: /cache/checkpoints/offline-grpo-qwen3-4b-cyber-auth
+save_only_model: true
+save_total_limit: 1
+eval_strategy: steps
+eval_steps: 50
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
