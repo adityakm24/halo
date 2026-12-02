@@ -5,38 +5,138 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
+- Track: `ft-hf`
+- Model: `Qwen/Qwen3-4B-Instruct-2507`
+- Category (optimization tracks): not applicable
+- Reference row (optimization tracks): not applicable
+- Best-use tracks: none yet
 - Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Branch of the public fork that holds the final code: `ft-cyber-auth`
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Qwen3-4B is post-trained with async GRPO on the 1,000 authorization-policy tasks of
+`harness-hub/UltraTerminal`, split `cyber`: 610 Cedar tasks and 390 OpenFGA ones. Each task is a
+policy, an entity snapshot and a list of requests, all as prompt text, and the answer is one JSON
+object. The work is a new package, `ft_cyber_auth/`, plus a `cyber_authorization` environment
+registered through a launcher wrapper; nothing in `halo/` changes.
+
+The reason it needs new code is the reward. The shipped reward is all-or-nothing canonical-JSON
+equality, which a 4B model earns on almost nothing, so GRPO sees no gradient. `ft_cyber_auth/reward.py`
+adds a dense reward that dispatches on the task's `family`, because the three families have three
+different answer schemas, and it owns the shipped metric too, so the training signal and the eval
+cannot drift apart.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Not yet measured. No GPU hours have been spent. What is measured, and reproduced byte-identically by
+the dataset build, is the corpus and the floors every model number will be read against.
+
+Reference policies, over all 1,000 tasks, on the shipped metric and on the dense one:
+
+| Policy | Strict | Dense |
+|---|---|---|
+| Blind constant answer, one per family | 9.0% | 51.6% |
+| Majority class at the correct answer shape | 13.5% | 52.8% |
+
+Per family, the same two policies, strict: Cedar 0.0% and 0.0%; OpenFGA check 0.0% and 32.1%;
+OpenFGA list-objects 36.0% and 36.0%. The list-objects figure is not a quirk of our scoring — 90 of
+its 250 answer keys are the empty list, so `{"objects":[]}` is simply right 36% of the time.
+
+Published numbers on the same task: Inkling 2 Mini solves 433 of 1,000 at an 8,192-token cap, the
+only clean single-budget comparator. The dataset's own difficulty measurement puts Qwen3.8-27B at
+14.8% over the 113 Cedar tasks it covers, from eight attempts each. The dataset card's 842 of 1,000
+is a cumulative figure from retrying capped responses at successively larger budgets, so it is not a
+point on a budget curve and is not used as one.
+
+Both metrics are reported for every figure we publish, and each is published beside its floor.
+
+### Why the dense reward is weighted as it is
+
+The weights follow the label statistics, measured over all 2,434 Cedar requests:
+
+- `errors` is non-empty in 9 of 2,434 requests, 0.37%. Paying positive credit for an empty list would
+  pay for a constant, so `errors` carries no weight; getting it wrong multiplies the request's score
+  by 0.85 instead.
+- `determining` holds at most one policy id, never more, so it is a three-way choice at most. It is
+  scored by set F1, with empty against empty counted as agreement, at weight 0.30.
+- `decision` is deny in 1,640 of 2,434 requests, 67.4%, and carries weight 0.70.
+
+A constant `deny / [] / []` answer therefore scores 0.586 dense. That floor is a property of the
+labels, not of the weighting: at decision 0.5 / determining 0.45 / errors 0.05 the same constant
+still scores about 0.56. We report the floor rather than subtract it, because GRPO standardises
+advantage within the group of samples for one prompt, so any affine rescale of the reward leaves
+every gradient identical. What does matter is within-prompt spread, which `drop_degenerate_groups`
+masks out and which the scorer measures directly as `reward_spread`.
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+HALO_EVAL_URL=http://localhost:8000/v1 HALO_EVAL_MODEL=Qwen/Qwen3-4B-Instruct-2507 bash ft_cyber_auth/reproduce.sh
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+One GPU, measured on H100. The script downloads the published bundle, checks its sha256 and every
+extracted file against the digests in the bundle's own `index.jsonl`, builds the dataset and splits,
+then scores the served model on the held-out split with three seeds. It installs nothing — the
+standard library and this repository only — and writes everything under `$HALO_FT_OUT`, outside the
+repository tree. Run it once against the base model and once against the checkpoint.
+
+Training, after the dataset is built:
+
+```bash
+torchrun --nproc_per_node=1 ft_cyber_auth/train.py ft_cyber_auth/configs/qwen3-4b-cyber-auth-lora.yaml
+```
+
+## The splits, and the one thing that cannot be split
+
+The eval is held-out OpenFGA tasks, grouped by connected component of `group_id` and
+`source_scenario`. Those two keys cross-cut each other — 18 of 132 scenarios span more than one
+`group_id`, and 3 `group_id`s span more than one scenario — so neither alone keeps related tasks
+together. Union-find over both gives 129 components over 390 tasks, the largest holding 14, and a
+CPU test asserts that no component is ever cut by a split. 100 of the 147 `group_id`s span the check
+and list-objects families, so a scenario's check task always travels with its list-objects siblings.
+
+Cedar cannot be partitioned. Its `group_id` equals `structural_key` and is unique per task, 610 ids
+for 610 tasks, so grouping by it is the same as grouping by `task_id` — exactly the leak the dataset
+card warns about. Union-find over its `source_group` fixtures gives two components: one of 609 tasks
+and one singleton. So Cedar trains in full, and no Cedar number is ever reported as held out. A
+`cedar_probe` slice of 61 tasks is kept for an in-distribution diagnostic, labelled as such.
+
+Split sizes: train 783 (549 Cedar, 234 OpenFGA), eval 78, held out 78, `cedar_probe` 61.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+- `harness-hub/UltraTerminal`, split `cyber`, and its bundle `bundles/cyber-authorization.tar.gz` in
+  `harness-hub/agent-tasks` (sha256 `6720c802b48f5c15b9952370f527408c4672cfd0ea5e50c16833f59e4d317cbd`).
+  Apache-2.0.
+- `ft_cyber_auth/upstream/grading.py` is the bundle's own `tests/grading.py`, copied verbatim and not
+  reimplemented, so our strict metric is the dataset's. All 1,000 tasks ship a byte-identical copy,
+  sha256 `bf150529ff01d35841cbb0dafef914615060e929251a1556f78accb00907f0fc`.
+- Upstream fixtures: `cedar-policy/cedar-integration-tests` (Cedar) and `openfga/openfga` at revision
+  `d67ba7b1d2eaf945cffab3a9129ca1a4c7ad5251`, file `assets/tests/consolidated_1_1_tests.yaml`
+  (OpenFGA). Apache-2.0.
+- The task-screening method — score candidate tasks against the model you intend to train, and keep
+  the ones whose attempts disagree — is taken from the `automation-adapter-envs` work. Its own
+  result did not beat its control arm, so we use the method and do not claim its gain.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+- No model number yet. The corpus, the splits, the floors and the reward are measured; the model is not.
+- Cedar accuracy can only ever be an in-distribution diagnostic here, for the reason above. A
+  leak-free Cedar eval needs freshly composed items, which needs `@cedar-policy/cedar-wasm` on the
+  build machine to compute their answers, and that is not built yet.
+- The OpenFGA tasks are native upstream test cases from a public repository at a known revision, so
+  they may sit in pretraining data. The Cedar tasks are newly composed pairings of public fixtures.
+  We publish our own exact and near-duplicate overlap numbers rather than rely on the card, which
+  states that its exclusions do not establish semantic non-overlap with other benchmarks.
+- The dataset's quality bar is `historical-openenv-authorization-controls`, with
+  `nine_point_qualified` false and `training_admissible` and `usage` both null: not marked
+  inadmissible, and not positively reviewed either.
+- The shipped per-task difficulty measurement covers 113 of the 610 Cedar tasks and none of the 390
+  OpenFGA ones, so task screening is measured against Qwen3-4B ourselves rather than read off the card.
+- The model is the instruction-tuned `Qwen3-4B-Instruct-2507`, which is Halo's own 4B reference for
+  environmental GRPO. A base, non-instruction-tuned checkpoint would not follow "reply with one JSON
+  object", which would make the before-and-after comparison uninformative rather than fair.
 
 ## Acknowledgment
 

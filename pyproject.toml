@@ -186,6 +186,9 @@ ignore = [
 "docker/nccl_pin.py" = ["T20"]
 # Build-time patch and check scripts for the SGLang image: the build log is where they report.
 "docker/sglang/patches/*.py" = ["T20"]
+# The competition submission's two CLIs — the dataset build and the scorer: printed JSON is their interface.
+"ft_cyber_auth/prepare.py" = ["T20"]
+"ft_cyber_auth/score.py" = ["T20"]
 
 [tool.ruff.lint.isort]
 # Pin import grouping (I001) so it is deterministic regardless of stray directories at the repo root:
