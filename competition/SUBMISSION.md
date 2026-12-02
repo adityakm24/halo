@@ -27,6 +27,15 @@ adds a dense reward that dispatches on the task's `family`, because the three fa
 different answer schemas, and it owns the shipped metric too, so the training signal and the eval
 cannot drift apart.
 
+The base checkpoint is the instruction-tuned `Qwen3-4B-Instruct-2507`, which is also Halo's own 4B
+reference for environmental GRPO. That choice makes the headline smaller on purpose. A base,
+non-instruction-tuned checkpoint would not reliably emit one JSON object on request, so a large part
+of any measured gain would be the model learning to format rather than to reason — and format
+compliance is exactly what gauntlet step 2 strips out when the judges write fresh items. Starting
+from a model that already answers in JSON means more of the delta has to come from the policy
+reasoning itself. It also leaves real slack in the token claim, since instruction-tuned models are
+verbose by default.
+
 ## Result
 
 Not yet measured. No GPU hours have been spent. What is measured, and reproduced byte-identically by
@@ -104,6 +113,20 @@ and one singleton. So Cedar trains in full, and no Cedar number is ever reported
 
 Split sizes: train 783 (549 Cedar, 234 OpenFGA), eval 78, held out 78, `cedar_probe` 61.
 
+### What the Cedar numbers can and cannot carry
+
+Cedar is in training, so its figures are in-distribution and are labelled that way everywhere. They
+are not a second, independent confirmation of anything, and we do not present them as one. The point
+cuts both ways and the unhelpful direction is the one worth stating: a model that has memorised Cedar
+answers would show flat Cedar accuracy whether or not its reasoning had degraded, so contaminated
+accuracy can hide a regression as readily as it can fake a gain.
+
+So the quality guarantee rests on two things that Cedar cannot weaken: the held-out OpenFGA
+components, which are leak-free by construction, and gauntlet step 4 — the judges' own fixed check on
+instruction following, general knowledge, math and tool use, run on the base model and on ours. That
+second one we neither control nor can contaminate, which is exactly why it is the right backstop.
+Cedar is reported as in-distribution evidence and nothing more.
+
 ## What it builds on
 
 - `harness-hub/UltraTerminal`, split `cyber`, and its bundle `bundles/cyber-authorization.tar.gz` in
@@ -134,9 +157,14 @@ Split sizes: train 783 (549 Cedar, 234 OpenFGA), eval 78, held out 78, `cedar_pr
   inadmissible, and not positively reviewed either.
 - The shipped per-task difficulty measurement covers 113 of the 610 Cedar tasks and none of the 390
   OpenFGA ones, so task screening is measured against Qwen3-4B ourselves rather than read off the card.
-- The model is the instruction-tuned `Qwen3-4B-Instruct-2507`, which is Halo's own 4B reference for
-  environmental GRPO. A base, non-instruction-tuned checkpoint would not follow "reply with one JSON
-  object", which would make the before-and-after comparison uninformative rather than fair.
+- The base checkpoint is instruction-tuned, for the reasons under "What changed and why". Numbers here
+  are therefore not comparable with a run that starts from a base checkpoint and picks up its
+  formatting gain as well.
+- Whether Cedar carries enough trainable signal at 4B is an open question, not an assumption. The
+  dataset's own measurement has a 27B failing 68 of its 113 Cedar tasks outright, and a 4B will have a
+  smaller mixed-outcome share than that, not a larger one. The screening pass against Qwen3-4B decides
+  it, and a very low share would be an argument for training on OpenFGA alone on grounds of signal
+  availability.
 
 ## Acknowledgment
 
