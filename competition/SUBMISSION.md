@@ -30,8 +30,8 @@ cannot drift apart.
 The base checkpoint is the instruction-tuned `Qwen3-4B-Instruct-2507`, which is also Halo's own 4B
 reference for environmental GRPO. That choice makes the headline smaller on purpose. A base,
 non-instruction-tuned checkpoint would not reliably emit one JSON object on request, so a large part
-of any measured gain would be the model learning to format rather than to reason — and format
-compliance is exactly what gauntlet step 2 strips out when the judges write fresh items. Starting
+of any measured gain would be the model learning to format rather than to reason, and format
+compliance is what gauntlet step 2 strips out when the judges write fresh items. Starting
 from a model that already answers in JSON means more of the delta has to come from the policy
 reasoning itself. It also leaves real slack in the token claim, since instruction-tuned models are
 verbose by default.
@@ -49,8 +49,8 @@ Reference policies, over all 1,000 tasks, on the shipped metric and on the dense
 | Majority class at the correct answer shape | 13.5% | 52.8% |
 
 Per family, the same two policies, strict: Cedar 0.0% and 0.0%; OpenFGA check 0.0% and 32.1%;
-OpenFGA list-objects 36.0% and 36.0%. The list-objects figure is not a quirk of our scoring — 90 of
-its 250 answer keys are the empty list, so `{"objects":[]}` is simply right 36% of the time.
+OpenFGA list-objects 36.0% and 36.0%. The list-objects figure is not a quirk of our scoring: 90 of
+its 250 answer keys are the empty list, so `{"objects":[]}` is right 36% of the time.
 
 Published numbers on the same task: Inkling 2 Mini solves 433 of 1,000 at an 8,192-token cap, the
 only clean single-budget comparator. The dataset's own difficulty measurement puts Qwen3.8-27B at
@@ -73,7 +73,7 @@ The weights follow the label statistics, measured over all 2,434 Cedar requests:
 
 A constant `deny / [] / []` answer therefore scores 0.586 dense. That floor is a property of the
 labels, not of the weighting: at decision 0.5 / determining 0.45 / errors 0.05 the same constant
-still scores about 0.56. We report the floor rather than subtract it, because GRPO standardises
+still scores about 0.56. We publish the floor and leave the reward unshifted, because GRPO standardises
 advantage within the group of samples for one prompt, so any affine rescale of the reward leaves
 every gradient identical. What does matter is within-prompt spread, which `drop_degenerate_groups`
 masks out and which the scorer measures directly as `reward_spread`.
@@ -86,8 +86,8 @@ HALO_EVAL_URL=http://localhost:8000/v1 HALO_EVAL_MODEL=Qwen/Qwen3-4B-Instruct-25
 
 One GPU, measured on H100. The script downloads the published bundle, checks its sha256 and every
 extracted file against the digests in the bundle's own `index.jsonl`, builds the dataset and splits,
-then scores the served model on the held-out split with three seeds. It installs nothing — the
-standard library and this repository only — and writes everything under `$HALO_FT_OUT`, outside the
+then scores the served model on the held-out split with three seeds. It installs nothing beyond the
+standard library and this repository, and writes everything under `$HALO_FT_OUT`, outside the
 repository tree. Run it once against the base model and once against the checkpoint.
 
 Training, after the dataset is built:
@@ -99,14 +99,14 @@ torchrun --nproc_per_node=1 ft_cyber_auth/train.py ft_cyber_auth/configs/qwen3-4
 ## The splits, and the one thing that cannot be split
 
 The eval is held-out OpenFGA tasks, grouped by connected component of `group_id` and
-`source_scenario`. Those two keys cross-cut each other — 18 of 132 scenarios span more than one
-`group_id`, and 3 `group_id`s span more than one scenario — so neither alone keeps related tasks
+`source_scenario`. Those two keys cross-cut each other: 18 of 132 scenarios span more than one
+`group_id`, and 3 `group_id`s span more than one scenario, so neither alone keeps related tasks
 together. Union-find over both gives 129 components over 390 tasks, the largest holding 14, and a
 CPU test asserts that no component is ever cut by a split. 100 of the 147 `group_id`s span the check
 and list-objects families, so a scenario's check task always travels with its list-objects siblings.
 
 Cedar cannot be partitioned. Its `group_id` equals `structural_key` and is unique per task, 610 ids
-for 610 tasks, so grouping by it is the same as grouping by `task_id` — exactly the leak the dataset
+for 610 tasks, so grouping by it is the same as grouping by `task_id`, which is the leak the dataset
 card warns about. Union-find over its `source_group` fixtures gives two components: one of 609 tasks
 and one singleton. So Cedar trains in full, and no Cedar number is ever reported as held out. A
 `cedar_probe` slice of 61 tasks is kept for an in-distribution diagnostic, labelled as such.
@@ -122,24 +122,29 @@ answers would show flat Cedar accuracy whether or not its reasoning had degraded
 accuracy can hide a regression as readily as it can fake a gain.
 
 So the quality guarantee rests on two things that Cedar cannot weaken: the held-out OpenFGA
-components, which are leak-free by construction, and gauntlet step 4 — the judges' own fixed check on
+components, which are leak-free by construction, and gauntlet step 4, the judges' own fixed check on
 instruction following, general knowledge, math and tool use, run on the base model and on ours. That
 second one we neither control nor can contaminate, which is exactly why it is the right backstop.
 Cedar is reported as in-distribution evidence and nothing more.
 
 ## What it builds on
 
-- `harness-hub/UltraTerminal`, split `cyber`, and its bundle `bundles/cyber-authorization.tar.gz` in
-  `harness-hub/agent-tasks` (sha256 `6720c802b48f5c15b9952370f527408c4672cfd0ea5e50c16833f59e4d317cbd`).
-  Apache-2.0.
+- `harness-hub/UltraTerminal`, split `cyber`, and its bundle `bundles/cyber-authorization.tar.gz`
+  (sha256 `6720c802b48f5c15b9952370f527408c4672cfd0ea5e50c16833f59e4d317cbd`).
+  `harness-hub/agent-tasks` resolves to the same repository, and that is the path `reproduce.sh`
+  fetches the bundle through. Apache-2.0. The dataset as a whole is labelled `mixed-per-task`, so the
+  split-level evidence matters: `LICENSES.md` names this one explicitly, "Cyber authorization:
+  Apache-2.0 source fixtures from Cedar and OpenFGA"; all 1,000 of its rows carry
+  `source_license: Apache-2.0`; and the three licence files the bundle ships are all Apache-2.0. The
+  bundle's Cedar `NOTICE` is reproduced with this work, as section 4(d) requires.
 - `ft_cyber_auth/upstream/grading.py` is the bundle's own `tests/grading.py`, copied verbatim and not
   reimplemented, so our strict metric is the dataset's. All 1,000 tasks ship a byte-identical copy,
   sha256 `bf150529ff01d35841cbb0dafef914615060e929251a1556f78accb00907f0fc`.
 - Upstream fixtures: `cedar-policy/cedar-integration-tests` (Cedar) and `openfga/openfga` at revision
   `d67ba7b1d2eaf945cffab3a9129ca1a4c7ad5251`, file `assets/tests/consolidated_1_1_tests.yaml`
   (OpenFGA). Apache-2.0.
-- The task-screening method — score candidate tasks against the model you intend to train, and keep
-  the ones whose attempts disagree — is taken from the `automation-adapter-envs` work. Its own
+- The task-screening method (score candidate tasks against the model you intend to train, and keep
+  the ones whose attempts disagree) is taken from the `automation-adapter-envs` work. Its own
   result did not beat its control arm, so we use the method and do not claim its gain.
 
 ## Limits
@@ -150,17 +155,17 @@ Cedar is reported as in-distribution evidence and nothing more.
   build machine to compute their answers, and that is not built yet.
 - The OpenFGA tasks are native upstream test cases from a public repository at a known revision, so
   they may sit in pretraining data. The Cedar tasks are newly composed pairings of public fixtures.
-  We publish our own exact and near-duplicate overlap numbers rather than rely on the card, which
+  We publish our own exact and near-duplicate overlap numbers and do not rely on the card, which
   states that its exclusions do not establish semantic non-overlap with other benchmarks.
 - The dataset's quality bar is `historical-openenv-authorization-controls`, with
   `nine_point_qualified` false and `training_admissible` and `usage` both null: not marked
   inadmissible, and not positively reviewed either.
 - The shipped per-task difficulty measurement covers 113 of the 610 Cedar tasks and none of the 390
-  OpenFGA ones, so task screening is measured against Qwen3-4B ourselves rather than read off the card.
+  OpenFGA ones, so we measure task screening against Qwen3-4B ourselves.
 - The base checkpoint is instruction-tuned, for the reasons under "What changed and why". Numbers here
   are therefore not comparable with a run that starts from a base checkpoint and picks up its
   formatting gain as well.
-- Whether Cedar carries enough trainable signal at 4B is an open question, not an assumption. The
+- Whether Cedar carries enough trainable signal at 4B is an open question. The
   dataset's own measurement has a 27B failing 68 of its 113 Cedar tasks outright, and a 4B will have a
   smaller mixed-outcome share than that, not a larger one. The screening pass against Qwen3-4B decides
   it, and a very low share would be an argument for training on OpenFGA alone on grounds of signal
