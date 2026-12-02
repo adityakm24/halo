@@ -86,9 +86,13 @@ def check() -> dict:
 def train(stage: str, overrides: list[str]) -> dict:
     """Runs one training stage and returns what it wrote, with the tail of its log on failure."""
     script, config = STAGES[stage]
-    log = Path(f"/cache/logs/{stage}-{time.strftime('%Y%m%d-%H%M%S')}.log")
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    log = Path(f"/cache/logs/{stage}-{stamp}.log")
     log.parent.mkdir(parents=True, exist_ok=True)
-    command = ["python", script, config, *overrides]
+    # Its own directory per run: Halo refuses to write over a previous one, and keeping them
+    # apart means a smoke run never blocks the real one.
+    output = f"/cache/checkpoints/{stage}-{stamp}"
+    command = ["python", script, config, f"--output_dir={output}", *overrides]
     started = time.monotonic()
     with log.open("w") as handle:
         completed = subprocess.run(command, cwd=REPO, stdout=handle, stderr=subprocess.STDOUT, check=False)
@@ -98,12 +102,13 @@ def train(stage: str, overrides: list[str]) -> dict:
     if completed.returncode != 0:
         print(tail, flush=True)
         raise RuntimeError(f"{stage} exited with {completed.returncode} after {seconds}s; its log is above")
-    out = Path("/cache/checkpoints")
+    produced = Path(output)
     return {
         "stage": stage,
         "seconds": seconds,
+        "output_dir": output,
         "command": " ".join(command),
-        "written": sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file())[:40],
+        "written": sorted(str(p.relative_to(produced)) for p in produced.rglob("*") if p.is_file())[:40],
         "tail": tail[-1500:],
     }
 
@@ -112,6 +117,6 @@ def train(stage: str, overrides: list[str]) -> dict:
 def main(stage: str = "sft", steps: int = 0) -> None:
     overrides = [f"--max_steps={steps}"] if steps else []
     result = train.remote(stage, overrides)
-    print(f"{result['stage']} finished in {result['seconds']}s")
+    print(f"{result['stage']} finished in {result['seconds']}s -> {result['output_dir']}")
     for name in result["written"]:
         print(f"  {name}")
