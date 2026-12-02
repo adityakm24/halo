@@ -1,0 +1,605 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Cyber Authorization Wall</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Instrument wall: a fixed header band, a strip of readings, then panels that pack
+     charts, model output and the run log at the density of a monitoring console. */
+  :root {
+    --bg: #0a0f14;
+    --panel: #0f161d;
+    --panel-2: #131c25;
+    --line: #1e2b36;
+    --ink: #d7e3ec;
+    --muted: #6e8291;
+    --cyan: #35d6c3;
+    --violet: #9a8cff;
+    --amber: #e8b059;
+    --rose: #ff6b81;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 18px 40px;
+  }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .head { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: baseline; margin-bottom: 4px; }
+  .head h1 {
+    font-family: var(--mono); font-size: 15px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; margin: 0; color: var(--ink);
+  }
+  .head h1 span { color: var(--cyan); }
+  .sub { color: var(--muted); font-family: var(--mono); font-size: 11px; margin: 0 0 14px; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tabs button {
+    appearance: none; background: var(--panel); color: var(--muted); cursor: pointer;
+    border: 1px solid var(--line); border-radius: 3px; font: 500 11px/1 var(--mono);
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 8px 13px;
+  }
+  .tabs button[aria-selected="true"] { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
+  .tabs button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  .runbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+    padding: 10px 12px; margin-bottom: 12px;
+  }
+  .runbar select {
+    background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 3px;
+    font: 400 12px/1.4 var(--mono); padding: 7px 9px; max-width: 100%; min-width: 0; flex: 1 1 260px;
+  }
+  .pill {
+    font: 600 10px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
+    border: 1px solid currentColor; border-radius: 999px; padding: 5px 9px; color: var(--cyan);
+  }
+  .pill.idle { color: var(--muted); }
+  .grow { flex: 1 1 auto; }
+
+  .progress { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin-bottom: 14px; }
+  .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+
+  .strip { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 12px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 11px 12px; min-width: 0; }
+  .tile .k { font: 500 9.5px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .tile .v { font-family: var(--mono); font-size: 21px; font-weight: 500; margin: 7px 0 4px; font-variant-numeric: tabular-nums; }
+  .tile .n { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin: 0; }
+  .v.cyan { color: var(--cyan); } .v.violet { color: var(--violet); }
+  .v.amber { color: var(--amber); } .v.rose { color: var(--rose); }
+
+  .cols { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); margin-bottom: 10px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 12px; min-width: 0; }
+  .panel h2 {
+    font: 600 10px/1 var(--mono); letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--ink); margin: 0 0 3px;
+  }
+  .panel p.note { color: var(--muted); font-size: 11.5px; margin: 0 0 10px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font: 400 10.5px/1 var(--mono); color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 9px; height: 2px; vertical-align: middle; margin-right: 5px; }
+
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; }
+  th { color: var(--muted); font-weight: 500; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .scroll { overflow-x: auto; }
+  .ours td:first-child { color: var(--cyan); }
+  .floorrow td { color: var(--muted); }
+
+  .pred { border-left: 2px solid var(--line); padding: 0 0 0 10px; margin-bottom: 12px; }
+  .pred.hit { border-left-color: var(--cyan); }
+  .pred.miss { border-left-color: var(--rose); }
+  .pred .meta { font: 400 10px/1 var(--mono); color: var(--muted); margin-bottom: 6px; letter-spacing: 0.06em; }
+  .pred .row { display: grid; grid-template-columns: 34px 1fr; gap: 8px; margin-bottom: 4px; align-items: start; }
+  .pred .tag { font: 500 9.5px/1.6 var(--mono); color: var(--muted); }
+  .pred code {
+    font-family: var(--mono); font-size: 10.5px; line-height: 1.55; color: var(--ink);
+    word-break: break-all; display: block;
+  }
+  .pred mark { background: rgba(255, 107, 129, 0.17); color: var(--rose); border-radius: 2px; }
+
+  .stream {
+    font-family: var(--mono); font-size: 10.5px; line-height: 1.75; color: var(--muted);
+    max-height: 290px; overflow: auto; background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 3px; padding: 10px;
+  }
+  .stream b { color: var(--cyan); font-weight: 500; }
+  .stream .warn { color: var(--amber); }
+
+  .bars { display: grid; gap: 7px; }
+  .bar { display: grid; grid-template-columns: 112px 1fr 54px; gap: 8px; align-items: center; font-family: var(--mono); font-size: 10.5px; }
+  .bar .track { height: 13px; background: var(--panel-2); border-radius: 2px; position: relative; overflow: hidden; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; background: var(--cyan); opacity: 0.85; }
+  .bar .floor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--amber); }
+  .bar .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar .lab { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+  .browse { display: grid; grid-template-columns: 210px 1fr; gap: 10px; min-height: 0; }
+  .browse ul { list-style: none; margin: 0; padding: 0; max-height: 430px; overflow: auto; border-right: 1px solid var(--line); }
+  .browse li button {
+    appearance: none; width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+    color: var(--muted); font: 400 10.5px/1.45 var(--mono); padding: 6px 8px; border-left: 2px solid transparent;
+  }
+  .browse li button[aria-current="true"] { color: var(--cyan); border-left-color: var(--cyan); background: var(--panel-2); }
+  .browse li button:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+  .browse .body { min-width: 0; }
+  .browse pre {
+    font-family: var(--mono); font-size: 10.5px; line-height: 1.6; color: var(--ink); margin: 0;
+    white-space: pre-wrap; word-break: break-word; max-height: 300px; overflow: auto;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 3px; padding: 10px;
+  }
+  .browse .facts { display: flex; flex-wrap: wrap; gap: 10px; font: 400 10px/1 var(--mono); color: var(--muted); margin-bottom: 8px; }
+  @media (max-width: 620px) { .browse { grid-template-columns: 1fr; } .browse ul { max-height: 150px; border-right: 0; border-bottom: 1px solid var(--line); } }
+
+  .live {
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+    border: 1px solid var(--cyan); border-radius: 4px; background: rgba(53, 214, 195, 0.06);
+    padding: 9px 12px; margin-bottom: 12px; font: 400 11px/1.4 var(--mono); color: var(--ink);
+  }
+  .live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); flex: none; animation: blip 1.7s ease-in-out infinite; }
+  @keyframes blip { 0%, 100% { opacity: 1 } 50% { opacity: 0.2 } }
+  @media (prefers-reduced-motion: reduce) { .live .dot { animation: none } }
+  .live b { color: var(--cyan); font-weight: 500; }
+  .live .track { flex: 1 1 140px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; min-width: 90px; }
+  .live .track i { display: block; height: 100%; background: var(--cyan); }
+  svg { display: block; width: 100%; height: auto; }
+  .gridline { stroke: var(--line); stroke-width: 1; }
+  .axis { fill: var(--muted); font-family: var(--mono); font-size: 9px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="head">
+  <h1>Cyber Authorization <span>// Measurement Wall</span></h1>
+</div>
+<p class="sub" id="factline"></p>
+
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" id="tab-wall" aria-controls="wall" aria-selected="true">Runs</button>
+  <button type="button" role="tab" id="tab-bench" aria-controls="bench" aria-selected="false">Benchmarks</button>
+  <button type="button" role="tab" id="tab-corpus" aria-controls="corpus" aria-selected="false">Dataset</button>
+</div>
+
+<section id="wall" role="tabpanel" aria-labelledby="tab-wall">
+  <div class="live" id="live" hidden></div>
+  <div class="runbar">
+    <select id="runpick" aria-label="Measurement run"></select>
+    <span class="pill" id="runstate">completed</span>
+    <span class="grow"></span>
+    <span class="num" id="runclock" style="color: var(--muted); font-size: 11px"></span>
+  </div>
+  <div class="progress"><i id="runfill" style="width: 100%"></i></div>
+  <p class="note" id="runnote" style="margin: -4px 0 12px; max-width: 86ch"></p>
+
+  <div class="strip" id="strip"></div>
+
+  <div class="cols">
+    <div class="panel">
+      <h2>Accuracy against the token cap</h2>
+      <p class="note">Cedar, as the budget shrinks. Flat above 192 means the cap never binds: the model spends what it spends. Cedar's exact-match floor is 0%, so every point is real. OpenFGA is not here because it answers in nine tokens — capped at 16 it still scores 39.7%.</p>
+      <div id="chart-budget"></div>
+      <div class="legend">
+        <span><i style="background: var(--cyan)"></i>Exact match</span>
+        <span><i style="background: var(--violet)"></i>Dense reward</span>
+        <span><i style="background: var(--amber)"></i>Mean tokens spent, scaled</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Hardware telemetry</h2>
+      <p class="note">Sampled from the container every three seconds while the run was in flight.</p>
+      <div id="chart-trace"></div>
+      <div class="legend">
+        <span><i style="background: var(--cyan)"></i>GPU utilization %</span>
+        <span><i style="background: var(--amber)"></i>Power, scaled</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <h2>Every job in this run</h2>
+      <p class="note">Bar is exact-match; the amber tick is what guessing scores on the same split.</p>
+      <div class="bars" id="jobbars"></div>
+    </div>
+    <div class="panel">
+      <h2>Run stream</h2>
+      <p class="note">What the job reported, in order.</p>
+      <div class="stream" id="stream"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>What the model actually emits</h2>
+    <p class="note">Answer key against the model's reply, scored by the dataset's own grader. Red marks where they diverge.</p>
+    <div id="preds"></div>
+  </div>
+</section>
+
+<section id="bench" role="tabpanel" aria-labelledby="tab-bench" hidden>
+  <div class="panel">
+    <h2>Every number anyone has on this task</h2>
+    <p class="note">Published models, our measured runs, and the two model-free policies. A score under the floors means nothing.</p>
+    <div class="scroll"><table id="board"></table></div>
+  </div>
+  <div class="cols" style="margin-top: 10px">
+    <div class="panel">
+      <h2>Reward spread, the GRPO gate</h2>
+      <p class="note">Eight samples per task at temperature 1.0, which is what the training config draws. A task whose samples all score alike carries no gradient and is dropped.</p>
+      <div class="bars" id="spreadbars"></div>
+    </div>
+    <div class="panel">
+      <h2>Per family</h2>
+      <p class="note">The three answer schemas behave nothing alike, so a pooled figure hides more than it shows.</p>
+      <div class="scroll"><table id="fambles"></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="corpus" role="tabpanel" aria-labelledby="tab-corpus" hidden>
+  <div class="cols">
+    <div class="panel">
+      <h2>The corpus</h2>
+      <div class="scroll"><table id="famtable"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Splits</h2>
+      <p class="note">OpenFGA is split by connected component of group and scenario, so no task meets its near-twin across the line. Cedar cannot be split and trains in full.</p>
+      <div class="scroll"><table id="splittable"></table></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top: 10px">
+    <h2>Read a task</h2>
+    <p class="note">The whole task is the prompt: the policy, the entity snapshot and the requests. One answer key, scored by exact match. These are real rows, one per family and split, plus the nine the dataset measured as hardest.</p>
+    <div class="browse">
+      <ul id="previewlist"></ul>
+      <div class="body">
+        <div class="facts" id="previewfacts"></div>
+        <pre id="previewprompt"></pre>
+        <div class="facts" style="margin: 8px 0 4px">ANSWER KEY</div>
+        <pre id="previewanswer" style="max-height: 120px"></pre>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top: 10px">
+    <h2>Reference policies, measured not asserted</h2>
+    <p class="note">What a model-free answer earns on each metric, per family. These are the floors every figure above is read against.</p>
+    <div class="scroll"><table id="floortable"></table></div>
+  </div>
+</section>
+
+<script type="application/json" id="payload">__DATA__</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById("payload").textContent);
+  const q = (id) => document.getElementById(id);
+  const pct = (v, d) => (v === null || v === undefined ? "—" : (v * 100).toFixed(d === undefined ? 1 : d) + "%");
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const stamp = (id) => (String(id).match(/(\d{8}-\d{6})/) || ["0"])[0];
+  const byNewest = (a, b) => (stamp(a) < stamp(b) ? 1 : stamp(a) > stamp(b) ? -1 : 0);
+  let runIds = Object.keys(DATA.runs).sort(byNewest);
+
+  /* ---------- tabs ---------- */
+  const PANELS = ["wall", "bench", "corpus"];
+  function show(name) {
+    PANELS.forEach((p) => {
+      q(p).hidden = p !== name;
+      q("tab-" + p).setAttribute("aria-selected", String(p === name));
+    });
+  }
+  document.querySelectorAll(".tabs button").forEach((b) => {
+    b.addEventListener("click", () => show(b.getAttribute("aria-controls")));
+  });
+
+  /* ---------- header ---------- */
+  const corpus = DATA.corpus;
+  q("factline").textContent =
+    "Qwen3-4B-Instruct-2507 on UltraTerminal cyber · " + corpus.tasks + " tasks · " +
+    Object.entries(corpus.families).map(([f, n]) => f + " " + n).join(" / ") +
+    " · Apache-2.0 · scored by the dataset's own grading.py";
+
+  /* ---------- charts ---------- */
+  function lineChart(host, series, yMax, xLabels, yFmt) {
+    const w = 520, h = 190, padL = 34, padR = 10, padT = 10, padB = 26;
+    const x = (i, n) => padL + (n < 2 ? 0 : (i * (w - padL - padR)) / (n - 1));
+    const y = (v) => h - padB - (Math.max(0, Math.min(yMax, v)) / yMax) * (h - padT - padB);
+    let s = '<svg viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="chart">';
+    for (let g = 0; g <= 4; g++) {
+      const gy = padT + (g * (h - padT - padB)) / 4;
+      s += '<line class="gridline" x1="' + padL + '" x2="' + (w - padR) + '" y1="' + gy + '" y2="' + gy + '"></line>';
+      s += '<text class="axis" x="4" y="' + (gy + 3) + '">' + yFmt(yMax - (g * yMax) / 4) + "</text>";
+    }
+    series.forEach((ser) => {
+      const pts = ser.values.map((v, i) => x(i, ser.values.length) + "," + y(v));
+      if (ser.dashed) {
+        s += '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + ser.color +
+             '" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"></polyline>';
+      } else {
+        s += '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + ser.color +
+             '" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>';
+        ser.values.forEach((v, i) => {
+          s += '<circle cx="' + x(i, ser.values.length) + '" cy="' + y(v) + '" r="2.6" fill="' + ser.color + '"></circle>';
+        });
+      }
+    });
+    xLabels.forEach((lab, i) => {
+      s += '<text class="axis" text-anchor="middle" x="' + x(i, xLabels.length) + '" y="' + (h - 8) + '">' + esc(lab) + "</text>";
+    });
+    host.innerHTML = s + "</svg>";
+  }
+
+  function areaChart(host, trace) {
+    const w = 520, h = 190, padL = 30, padR = 10, padT = 10, padB = 22;
+    if (!trace.length) { host.innerHTML = '<p class="note">No telemetry recorded for this run.</p>'; return; }
+    const x = (i) => padL + (trace.length < 2 ? 0 : (i * (w - padL - padR)) / (trace.length - 1));
+    const y = (v) => h - padB - (Math.max(0, Math.min(100, v)) / 100) * (h - padT - padB);
+    const maxW = Math.max(1, ...trace.map((p) => p.w || 0));
+    let s = '<svg viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="GPU trace">';
+    for (let g = 0; g <= 4; g++) {
+      const gy = padT + (g * (h - padT - padB)) / 4;
+      s += '<line class="gridline" x1="' + padL + '" x2="' + (w - padR) + '" y1="' + gy + '" y2="' + gy + '"></line>';
+      s += '<text class="axis" x="2" y="' + (gy + 3) + '">' + (100 - g * 25) + "</text>";
+    }
+    const util = trace.map((p, i) => x(i) + "," + y(p.u || 0));
+    s += '<polygon points="' + (padL + "," + (h - padB) + " " + util.join(" ") + " " + x(trace.length - 1) + "," + (h - padB)) +
+         '" fill="var(--cyan)" opacity="0.13"></polygon>';
+    s += '<polyline points="' + util.join(" ") + '" fill="none" stroke="var(--cyan)" stroke-width="1.6" vector-effect="non-scaling-stroke"></polyline>';
+    const pw = trace.map((p, i) => x(i) + "," + y(((p.w || 0) / maxW) * 100));
+    s += '<polyline points="' + pw.join(" ") + '" fill="none" stroke="var(--amber)" stroke-width="1.2" opacity="0.8" vector-effect="non-scaling-stroke"></polyline>';
+    s += '<text class="axis" x="' + padL + '" y="' + (h - 6) + '">0s</text>';
+    s += '<text class="axis" text-anchor="end" x="' + (w - padR) + '" y="' + (h - 6) + '">' + Math.round(trace[trace.length - 1].t) + "s</text>";
+    host.innerHTML = s + "</svg>";
+  }
+
+  /* ---------- the budget curve, which spans two runs ---------- */
+  function drawBudget() {
+    const budget = Object.values(DATA.runs).find((r) => r.jobs.some((j) => j.name.indexOf("cedar-cap-") === 0));
+    if (!budget) { q("chart-budget").innerHTML = '<p class="note">No budget sweep recorded.</p>'; return; }
+    const caps = budget.jobs.filter((j) => j.name.indexOf("cedar-cap-") === 0).sort((a, b) => a.max_tokens - b.max_tokens);
+    const yMax = 0.8;
+    const tokenScale = Math.max(...caps.map((j) => j.tokens)) || 1;
+    const series = [
+      { color: "var(--cyan)", values: caps.map((j) => j.strict) },
+      { color: "var(--violet)", values: caps.map((j) => j.dense) },
+      { color: "var(--amber)", values: caps.map((j) => (j.tokens / tokenScale) * yMax), dashed: true },
+    ];
+    lineChart(q("chart-budget"), series, yMax, caps.map((j) => j.max_tokens), (v) => (v * 100).toFixed(0) + "%");
+  }
+
+  /* ---------- per-run rendering ---------- */
+  /* Both OpenFGA splits are held out of training, so the headline pools them: it doubles the
+     sample and removes the choice of which half to quote. Each half is still shown below. */
+  function pooledOpenfga(run) {
+    const halves = run.jobs.filter((j) => j.max_tokens === 8192 && (j.split === "heldout" || j.split === "eval"));
+    if (halves.length < 2) return null;
+    const n = halves.reduce((s, j) => s + j.n, 0);
+    const mean = (key) => halves.reduce((s, j) => s + j[key] * j.n, 0) / n;
+    return { n: n, tasks: n / (halves[0].seeds || 1), strict: mean("strict"), dense: mean("dense"),
+             floor: mean("floor_majority"), tokens: mean("tokens"), halves: halves };
+  }
+
+  function renderRun(id) {
+    const run = DATA.runs[id];
+    const done = run.jobs.length;
+    q("runstate").textContent = "completed " + done + "/" + done;
+    q("runclock").textContent = run.device + " · vLLM " + run.vllm + " · server up in " + run.server_ready + "s";
+    q("runfill").style.width = "100%";
+    q("runnote").textContent = run.note || "";
+
+    const pool = pooledOpenfga(run);
+    const fallback = run.jobs.find((j) => j.split === "heldout") || run.jobs[0];
+    const head = pool || (fallback && { n: fallback.n, tasks: fallback.n / (fallback.seeds || 1),
+      strict: fallback.strict, dense: fallback.dense, floor: fallback.floor_majority,
+      tokens: fallback.tokens, split: fallback.split });
+    const cedar = run.jobs.find((j) => j.split === "cedar_probe" || j.families["cedar_authorization"]);
+    const margin = head ? head.strict - head.floor : null;
+    const peak = run.trace.reduce((m, p) => Math.max(m, p.u || 0), 0);
+    const reqs = run.jobs.reduce((t, j) => t + j.n, 0);
+    const tiles = [
+      { k: "Exact match", v: pct(head && head.strict), c: "cyan",
+        n: head ? (pool ? head.tasks + " OpenFGA tasks held out of training" : head.split + " · " + head.n + " samples") : "" },
+      { k: "Above guessing", v: margin === null ? "—" : (margin * 100).toFixed(1) + " pts", c: margin > 0.1 ? "cyan" : "rose",
+        n: head ? "floor " + pct(head.floor) : "" },
+      { k: "Dense reward", v: pct(head && head.dense), c: "violet", n: "partial credit, training signal" },
+      { k: "Completion tokens", v: head ? String(Math.round(head.tokens)) : "—", c: "amber",
+        n: cedar ? "Cedar spends " + Math.round(cedar.tokens) : "mean per answer" },
+      { k: "Requests scored", v: String(reqs), c: "", n: run.jobs.length + " jobs · " + Math.round(run.elapsed) + "s" },
+      { k: "Peak GPU", v: Math.round(peak) + "%", c: "", n: run.trace.length + " samples" },
+    ];
+    q("strip").innerHTML = tiles.map((t) =>
+      '<div class="tile"><div class="k">' + esc(t.k) + '</div><div class="v ' + t.c + '">' + esc(t.v) +
+      '</div><p class="n">' + esc(t.n) + "</p></div>").join("");
+
+    areaChart(q("chart-trace"), run.trace);
+
+    const max = Math.max(0.1, ...run.jobs.map((j) => j.strict));
+    q("jobbars").innerHTML = run.jobs.map((j) =>
+      '<div class="bar"><span class="lab">' + esc(j.name) + '</span>' +
+      '<span class="track"><i class="fill" style="width:' + ((j.strict / max) * 100).toFixed(1) + '%"></i>' +
+      '<i class="floor" style="left:' + ((j.floor_majority / max) * 100).toFixed(1) + '%"></i></span>' +
+      '<span class="val">' + pct(j.strict) + "</span></div>").join("");
+
+    q("stream").innerHTML = run.jobs.map((j) =>
+      "<div>[<b>" + esc(j.name) + "</b>] n=" + j.n + " cap=" + j.max_tokens + " seeds=" + j.seeds +
+      " temp=" + j.temperature + " strict=" + j.strict.toFixed(4) + " dense=" + j.dense.toFixed(4) +
+      " tok=" + Math.round(j.tokens) + (j.truncated > 0 ? ' <span class="warn">truncated=' + pct(j.truncated) + "</span>" : "") +
+      "</div>").join("") +
+      '<div style="margin-top:8px">[<b>run</b>] ' + esc(run.run_id) + " · " + esc(run.model) +
+      " · " + esc(run.device) + " · elapsed " + Math.round(run.elapsed) + "s</div>";
+  }
+
+  /* ---------- predictions ---------- */
+  function diff(expected, predicted) {
+    let head = 0;
+    while (head < expected.length && head < predicted.length && expected[head] === predicted[head]) head++;
+    let tail = 0;
+    while (tail < predicted.length - head && tail < expected.length - head &&
+           expected[expected.length - 1 - tail] === predicted[predicted.length - 1 - tail]) tail++;
+    const mid = predicted.slice(head, predicted.length - tail);
+    return esc(predicted.slice(0, head)) + (mid ? "<mark>" + esc(mid) + "</mark>" : "") +
+           esc(predicted.slice(predicted.length - tail));
+  }
+  q("preds").innerHTML = DATA.predictions.slice(0, 9).map((p) =>
+    '<div class="pred ' + (p.strict ? "hit" : "miss") + '">' +
+    '<div class="meta">' + esc(p.family) + " · " + esc(p.task) + " · " + (p.strict ? "exact" : "wrong") +
+    " · dense " + p.dense.toFixed(3) + " · " + p.tokens + " tokens</div>" +
+    '<div class="row"><span class="tag">KEY</span><code>' + esc(p.expected) + "</code></div>" +
+    '<div class="row"><span class="tag">OUT</span><code>' + (p.strict ? esc(p.predicted) : diff(p.expected, p.predicted)) + "</code></div>" +
+    "</div>").join("");
+
+  /* ---------- benchmarks ---------- */
+  const main = DATA.runs[runIds.find((id) => id.indexOf("all-") === 0)] || DATA.runs[runIds[0]];
+  const mainPool = pooledOpenfga(main);
+  const ourRows = [];
+  if (mainPool) {
+    ourRows.push({
+      label: "Qwen3-4B base", kind: "ours", scope: "OpenFGA held out of training", n: mainPool.n,
+      strict: mainPool.strict,
+      note: "the eval and heldout halves pooled · floor " + pct(mainPool.floor) +
+            " · " + ((mainPool.strict - mainPool.floor) * 100).toFixed(1) + " points above guessing",
+    });
+  }
+  const POOLED_HALVES = ["heldout", "eval"];
+  main.jobs.filter((j) => j.max_tokens === 8192).forEach((j) => {
+    const isHalf = mainPool && POOLED_HALVES.indexOf(j.split) !== -1;
+    ourRows.push({
+      label: isHalf ? "\u2514 half: " + j.split : "Qwen3-4B base, " + j.split,
+      kind: "ours", scope: j.split, n: j.n, strict: j.strict,
+      note: Math.round(j.tokens) + " tokens per answer · floor " + pct(j.floor_majority) +
+            (isHalf ? "" : " · in-distribution, Cedar trains in full"),
+    });
+  });
+  const board = [...DATA.published.filter((r) => r.kind === "published"), ...ourRows,
+                 ...DATA.published.filter((r) => r.kind === "floor")];
+  q("board").innerHTML =
+    "<thead><tr><th>Model or policy</th><th>Scope</th><th>n</th><th>Exact</th><th>Notes</th></tr></thead><tbody>" +
+    board.map((r) =>
+      '<tr class="' + (r.kind === "ours" ? "ours" : r.kind === "floor" ? "floorrow" : "") + '"><td>' + esc(r.label) +
+      "</td><td>" + esc(r.scope) + "</td><td>" + r.n + "</td><td>" + pct(r.strict) + "</td><td>" + esc(r.note) + "</td></tr>").join("") +
+    "</tbody>";
+
+  const spread = main.jobs.filter((j) =>
+    j.zero_spread !== null && j.zero_spread !== undefined && j.seeds >= 8 && j.temperature >= 1);
+  q("spreadbars").innerHTML = spread.map((j) =>
+    '<div class="bar"><span class="lab">' + esc(j.split) + '</span>' +
+    '<span class="track"><i class="fill" style="width:' + (j.zero_spread * 100).toFixed(1) + '%; background: var(--rose)"></i></span>' +
+    '<span class="val">' + pct(j.zero_spread, 0) + "</span></div>").join("") +
+    '<p class="note" style="margin-top:8px">Share of tasks whose eight samples all scored alike. Those groups carry no gradient.</p>';
+
+  const fam = {};
+  main.jobs.filter((j) => j.max_tokens === 8192).forEach((j) => {
+    Object.entries(j.families).forEach(([name, v]) => {
+      fam[name + " · " + j.split] = v;
+    });
+  });
+  q("fambles").innerHTML =
+    "<thead><tr><th>Family · split</th><th>n</th><th>Exact</th><th>Floor</th><th>Tokens</th></tr></thead><tbody>" +
+    Object.entries(fam).map(([k, v]) =>
+      "<tr><td>" + esc(k) + "</td><td>" + v.n + "</td><td>" + pct(v.strict) + "</td><td>" +
+      pct(v.floor_majority) + "</td><td>" + Math.round(v.tokens) + "</td></tr>").join("") + "</tbody>";
+
+  /* ---------- corpus ---------- */
+  q("famtable").innerHTML =
+    "<thead><tr><th>Family</th><th>Tasks</th></tr></thead><tbody>" +
+    Object.entries(corpus.families).map(([f, n]) => "<tr><td>" + esc(f) + "</td><td>" + n + "</td></tr>").join("") +
+    "<tr><td>components (OpenFGA)</td><td>" + corpus.openfga_components.count + "</td></tr>" +
+    "<tr><td>largest component</td><td>" + corpus.openfga_components.largest + "</td></tr>" +
+    "<tr><td>Cedar partitionable</td><td>" + (corpus.cedar_partitionable ? "yes" : "no") + "</td></tr></tbody>";
+  q("splittable").innerHTML =
+    "<thead><tr><th>Split</th><th>Cedar</th><th>check</th><th>list-objects</th></tr></thead><tbody>" +
+    Object.entries(corpus.splits).map(([s, c]) =>
+      "<tr><td>" + esc(s) + "</td><td>" + (c["cedar_authorization"] || 0) + "</td><td>" +
+      (c["openfga-check"] || 0) + "</td><td>" + (c["openfga-list-objects"] || 0) + "</td></tr>").join("") + "</tbody>";
+  const ref = corpus.reference_policies;
+  q("floortable").innerHTML =
+    "<thead><tr><th>Policy · family</th><th>n</th><th>Exact</th><th>Dense</th></tr></thead><tbody>" +
+    Object.entries(ref).flatMap(([pol, byFam]) =>
+      Object.entries(byFam).map(([f, v]) =>
+        "<tr><td>" + esc(pol.replace(/_/g, " ")) + " · " + esc(f) + "</td><td>" + v.n + "</td><td>" +
+        pct(v.strict) + "</td><td>" + pct(v.dense) + "</td></tr>")).join("") + "</tbody>";
+
+
+  /* ---------- task browser ---------- */
+  const preview = DATA.preview || [];
+  function showTask(i) {
+    const p = preview[i];
+    if (!p) return;
+    document.querySelectorAll("#previewlist button").forEach((b, n) =>
+      b.setAttribute("aria-current", String(n === i)));
+    q("previewfacts").innerHTML = [
+      esc(p.family), esc(p.split), p.prompt_chars + " chars",
+      p.pass_rate === null || p.pass_rate === undefined ? "no published rate" : "27B solved " + Math.round(p.pass_rate * 8) + "/8",
+      p.trivial_strict ? "a constant answer is right here" : "a constant answer fails here",
+    ].map((f) => "<span>" + f + "</span>").join("");
+    q("previewprompt").textContent = p.prompt + (p.prompt_chars > p.prompt.length ? "\n\n\u2026 trimmed for display" : "");
+    q("previewanswer").textContent = p.answer;
+  }
+  q("previewlist").innerHTML = preview.map((p, i) =>
+    '<li><button type="button">' + esc(p.family.replace("_authorization", "")) + " \u00b7 " + esc(p.split) +
+    "<br>" + esc(p.task.slice(-12)) + "</button></li>").join("");
+  document.querySelectorAll("#previewlist button").forEach((b, i) =>
+    b.addEventListener("click", () => showTask(i)));
+  showTask(0);
+
+
+  /* ---------- live run ----------
+     Served from the same origin as the data, so the page polls its own endpoint. */
+  const POLL_MS = 3000;
+  const since = (at) => {
+    const s = Math.max(0, Math.round(Date.now() / 1000 - at));
+    return s < 90 ? s + "s ago" : Math.round(s / 60) + "m ago";
+  };
+  function paintLive(slots) {
+    const rows = Object.values(slots || {}).filter((r) => r && r.stage && r.stage !== "idle");
+    rows.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
+    const el = q("live");
+    if (!rows.length) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = rows.map((r) => {
+      const last = (r.samples || []).slice(-1)[0] || {};
+      const req = last.requests || {};
+      const frac = req.total ? req.done / req.total : 0;
+      return '<span class="dot"></span><b>' + esc(r.stage) + "</b>" +
+        "<span>" + esc(r.model || "") + " \u00b7 " + esc(r.gpu || "") + "</span>" +
+        '<span class="track"><i style="width:' + (frac * 100).toFixed(1) + '%"></i></span>' +
+        "<span>" + (req.done || 0) + " / " + (req.total || 0) + " requests</span>" +
+        "<span>" + (typeof last.utilization_percent === "number" ? Math.round(last.utilization_percent) + "% GPU" : "") + "</span>" +
+        "<span>" + (r.elapsed_seconds ? Math.round(r.elapsed_seconds / 60) + "m elapsed" : "") + "</span>" +
+        "<span style='color: var(--muted)'>" + (r.updated_at ? "updated " + since(r.updated_at) : "") + "</span>";
+    }).join('<span style="flex-basis:100%;height:0"></span>');
+  }
+  async function pollStatus() {
+    try {
+      const response = await fetch("/api/status", { cache: "no-store" });
+      paintLive(await response.json());
+    } catch (error) {
+      q("live").hidden = true;
+    }
+  }
+  pollStatus();
+  setInterval(pollStatus, POLL_MS);
+
+  /* ---------- boot ---------- */
+  function refillPicker(select) {
+    const pick = q("runpick");
+    const current = select || pick.value || runIds[0];
+    pick.innerHTML = runIds.map((id) =>
+      '<option value="' + esc(id) + '"' + (id === current ? " selected" : "") + ">" +
+      esc(id) + " — " + esc(DATA.runs[id].model) + "</option>").join("");
+    renderRun(current);
+  }
+  q("runpick").addEventListener("change", (e) => renderRun(e.target.value));
+  refillPicker(runIds[0]);
+  drawBudget();
+
+})();
+</script>
