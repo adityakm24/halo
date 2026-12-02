@@ -1,0 +1,63 @@
+# SFT — Qwen3-4B LoRA on the cyber authorization training split, before any GRPO.
+#
+# It teaches one thing GRPO cannot: the cases the base model gets identically wrong on every sample.
+# Those groups carry no within-prompt spread, so GRPO drops them — 68% of the training split, and 96%
+# of openfga-list-objects. It also teaches the canonical compact answer. The grader parses and
+# canonicalises before comparing, so the whitespace the base model emits (41% of its Cedar output)
+# earns nothing and costs tokens.
+#
+# The dataset is written by ft_cyber_auth/prepare.py as <out>/sft.jsonl; point `dataset` at your own
+# build. Launch:
+#   python scripts/training/sft.py ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft.yaml
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+
+# --- Dataset ---
+dataset:
+- /cache/run/data/sft.jsonl
+conversation_field: prompt
+assistant_message_template: "<|im_start|>assistant\n"
+train_on_completions_only: true   # the prompt is the task; only the answer is ours to learn
+test_size: 0.0                    # eval, heldout and cedar_probe are scored separately, never here
+
+# --- LoRA ---
+# Matched to the GRPO recipe so the second stage continues the same adapter shape.
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+lora_task_type: CAUSAL_LM
+
+# --- Training ---
+# 783 rows at 16 per optimizer step is 49 steps an epoch.
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+num_train_epochs: 2.0
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 16
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# --- Sequence length ---
+# The longest prompt is about 1,530 tokens and the longest answer about 100, so nothing is truncated.
+max_length: 2048
+packing: false                    # one task per row; packing would blend unrelated policies
+
+# --- Output ---
+output_dir: /cache/checkpoints/sft-qwen3-4b-cyber-auth
+save_only_model: true
+save_total_limit: 1
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none                   # the judges' rerun has no tokens

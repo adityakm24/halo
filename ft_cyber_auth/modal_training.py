@@ -1,0 +1,108 @@
+"""Runs Halo's training scripts on Modal, on the image Halo publishes.
+
+    modal run ft_cyber_auth/modal_training.py::check          # does the image pull and import?
+    modal run ft_cyber_auth/modal_training.py --stage sft
+
+The dataset and the checkpoints live on the same volume the measurement runs use, so a
+trained adapter is scored by the same harness that measured the base model.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import modal
+
+HALO_IMAGE = os.environ.get("FT_HALO_IMAGE", "public.ecr.aws/whitecircle/halo:hopper")
+GPU = os.environ.get("FT_TRAIN_GPU", "H100")
+REPO = "/workspace"
+STAGES = {
+    "sft": ("scripts/training/sft.py", "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft.yaml"),
+}
+
+image = (
+    modal.Image.from_registry(HALO_IMAGE, add_python=None)
+    .env(
+        {
+            # The measurement runs already cached the weights here, so training re-downloads nothing.
+            "HF_HOME": "/cache/hf",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+            "TMPDIR": "/cache/tmp",
+        }
+    )
+    .add_local_dir(
+        str(Path(__file__).parent.parent),
+        remote_path=REPO,
+        ignore=["__pycache__", "*.pyc", ".git", "halo-ft", "checkpoints", "wandb"],
+    )
+)
+app = modal.App("ft-cyber-auth-training")
+cache = modal.Volume.from_name("ft-cyber-auth-cache", create_if_missing=True)
+
+
+@app.function(image=image, timeout=20 * 60, volumes={"/cache": cache})
+def check() -> dict:
+    """Proves the published image pulls and carries the stack, before any GPU is billed for it."""
+    probe = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import torch, transformers, trl, peft; "
+            "print(torch.__version__, transformers.__version__, trl.__version__, peft.__version__)",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=REPO,
+    )
+    dataset = Path("/cache/run/data/sft.jsonl")
+    found = {
+        "image": HALO_IMAGE,
+        "python": sys.version.split()[0],
+        "versions": probe.stdout.strip() or probe.stderr.strip()[-400:],
+        "repo_present": Path(REPO, "scripts/training/sft.py").exists(),
+        "config_present": Path(REPO, STAGES["sft"][1]).exists(),
+        "sft_rows": sum(1 for _ in dataset.open()) if dataset.exists() else 0,
+    }
+    print(json.dumps(found, indent=2), flush=True)
+    return found
+
+
+@app.function(image=image, gpu=GPU, timeout=4 * 60 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
+def train(stage: str, overrides: list[str]) -> dict:
+    """Runs one training stage and returns what it wrote, with the tail of its log on failure."""
+    script, config = STAGES[stage]
+    log = Path(f"/cache/logs/{stage}-{time.strftime('%Y%m%d-%H%M%S')}.log")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    command = ["python", script, config, *overrides]
+    started = time.monotonic()
+    with log.open("w") as handle:
+        completed = subprocess.run(command, cwd=REPO, stdout=handle, stderr=subprocess.STDOUT, check=False)
+    seconds = round(time.monotonic() - started, 1)
+    tail = log.read_text()[-4000:]
+    cache.commit()
+    if completed.returncode != 0:
+        print(tail, flush=True)
+        raise RuntimeError(f"{stage} exited with {completed.returncode} after {seconds}s; its log is above")
+    out = Path("/cache/checkpoints")
+    return {
+        "stage": stage,
+        "seconds": seconds,
+        "command": " ".join(command),
+        "written": sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file())[:40],
+        "tail": tail[-1500:],
+    }
+
+
+@app.local_entrypoint()
+def main(stage: str = "sft", steps: int = 0) -> None:
+    overrides = [f"--max_steps={steps}"] if steps else []
+    result = train.remote(stage, overrides)
+    print(f"{result['stage']} finished in {result['seconds']}s")
+    for name in result["written"]:
+        print(f"  {name}")

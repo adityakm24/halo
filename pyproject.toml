@@ -191,6 +191,7 @@ ignore = [
 "ft_cyber_auth/score.py" = ["T20"]
 # The Modal measurement driver: its printed table and host facts are the record of a run.
 "ft_cyber_auth/modal_measurement.py" = ["T20"]
+"ft_cyber_auth/modal_training.py" = ["T20"]
 
 [tool.ruff.lint.isort]
 # Pin import grouping (I001) so it is deterministic regardless of stray directories at the repo root:

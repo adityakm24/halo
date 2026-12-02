@@ -105,6 +105,35 @@ def _report(tasks: list, assignments: list) -> dict:
     }
 
 
+def _write_sft(path: Path, tasks: list, split_of: dict) -> int:
+    """The training split as chat rows whose assistant turn is the answer key, canonical and compact.
+
+    The grader compares canonical JSON, so the whitespace the base model emits earns nothing.
+    Training on the canonical form teaches the schema and removes that cost at the same time.
+    """
+    written = 0
+    with path.open("w") as handle:
+        for task in tasks:
+            if split_of[task.task_id].split != "train":
+                continue
+            handle.write(
+                json.dumps(
+                    {
+                        "prompt": [
+                            {"role": "user", "content": task.prompt},
+                            {"role": "assistant", "content": task.answer},
+                        ],
+                        "family": task.family,
+                        "task_id": task.task_id,
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
+            written += 1
+    return written
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, required=True, help="bundles/cyber-authorization.tar.gz")
@@ -152,6 +181,8 @@ def main() -> None:
                 + "\n"
             )
 
+    sft_rows = _write_sft(args.out / "sft.jsonl", tasks, split_of)
+
     (args.out / "splits.json").write_text(
         json.dumps(
             {item.task_id: {"split": item.split, "component": item.component} for item in assignments},
@@ -160,6 +191,7 @@ def main() -> None:
         )
     )
     report = _report(tasks, assignments)
+    report["sft_rows"] = sft_rows
     (args.out / "report.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report, indent=2))
 
