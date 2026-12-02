@@ -36,7 +36,7 @@ rollout_max_tokens: 2048          # prompts run 856-4,592 characters and the ans
 # --- Dataset ---
 dataset:
 - data/cyber_auth                 # output directory of ft_cyber_auth.prepare
-test_size: 0.0                    # the splits are group-wise and already in the `split` column
+test_size: 0.02                   # a proportion in (0, 1); the real evals are separate splits
 context_fields: [family, task_id, group_id, split]
 max_prompt_length: 4096
 

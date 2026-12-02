@@ -30,6 +30,9 @@ GPU_MEMORY_UTILIZATION = 0.90
 SERVER_PORT = 8000
 SERVER_READY_TIMEOUT_SECONDS = 1800
 SERVER_POLL_SECONDS = 5.0
+#: vLLM serves a trained adapter beside its base; the name the scorer asks for.
+ADAPTER_NAME = "ft"
+MAX_LORA_RANK = 32
 SAMPLE_SECONDS = 3.0
 SAMPLE_HISTORY = 400
 STATUS_KEY = "status"
@@ -80,6 +83,7 @@ PHASES = {
     "spread": SPREAD_JOBS,
     "budget": BUDGET_JOBS,
     "screen": SCREEN_JOBS,
+    "trained": [*BASE_JOBS, *CALIBRATION_JOBS],
     "calibration": CALIBRATION_JOBS,
     "all": [*BASE_JOBS, *SPREAD_JOBS],
 }
@@ -272,7 +276,8 @@ def _server_failure(log: Path, reason: str) -> RuntimeError:
     return RuntimeError(f"{reason}; the vllm log is printed above")
 
 
-def _serve_model(log: Path, model: str) -> subprocess.Popen:
+def _serve_model(log: Path, model: str, adapter: str = "") -> subprocess.Popen:
+    """Serves the base model, and the adapter beside it when one is given."""
     log.parent.mkdir(parents=True, exist_ok=True)
     command = [
         "vllm",
@@ -286,6 +291,14 @@ def _serve_model(log: Path, model: str) -> subprocess.Popen:
         "--gpu-memory-utilization",
         str(GPU_MEMORY_UTILIZATION),
     ]
+    if adapter:
+        command += [
+            "--enable-lora",
+            "--max-lora-rank",
+            str(MAX_LORA_RANK),
+            "--lora-modules",
+            f"{ADAPTER_NAME}={adapter}",
+        ]
     with log.open("w") as handle:
         return subprocess.Popen(command, stdout=handle, stderr=subprocess.STDOUT, cwd="/root")
 
@@ -306,7 +319,7 @@ def _wait_until_healthy(server: subprocess.Popen, log: Path) -> float:
     raise _server_failure(log, f"vllm did not become healthy in {SERVER_READY_TIMEOUT_SECONDS}s")
 
 
-def _run_job(job: dict, out: Path, watched: Path, model: str) -> dict:
+def _run_job(job: dict, out: Path, watched: Path, served: str) -> dict:
     """Scores one split at one token budget; returns the scorer's own result document."""
     result = out / "scores" / f"{job['name']}.json"
     command = [
@@ -320,7 +333,7 @@ def _run_job(job: dict, out: Path, watched: Path, model: str) -> dict:
         "--base_url",
         f"http://127.0.0.1:{SERVER_PORT}/v1",
         "--model",
-        model,
+        served,
         "--max_tokens",
         str(job["max_tokens"]),
         "--seeds",
@@ -351,7 +364,7 @@ def _run_job(job: dict, out: Path, watched: Path, model: str) -> dict:
     volumes={"/cache": cache, "/results": archive},
     timeout=4 * 60 * 60,
 )
-def measure(jobs: list[dict], run_id: str, model: str, gpu: str, slot: str = STATUS_KEY) -> dict:
+def measure(jobs: list[dict], run_id: str, model: str, gpu: str, slot: str = STATUS_KEY, adapter: str = "") -> dict:
     out = Path("/cache/run" if slot == STATUS_KEY else f"/cache/run-{slot}")
     facts = _host_facts(model, gpu)
     print(json.dumps(facts, indent=2), flush=True)
@@ -364,7 +377,7 @@ def measure(jobs: list[dict], run_id: str, model: str, gpu: str, slot: str = STA
         report = _build_dataset(out)
         status.enter("starting the server")
         log = out / "vllm.log"
-        server = _serve_model(log, model)
+        server = _serve_model(log, model, adapter)
         try:
             ready_seconds = _wait_until_healthy(server, log)
             status.state["server_ready_seconds"] = ready_seconds
@@ -372,7 +385,7 @@ def measure(jobs: list[dict], run_id: str, model: str, gpu: str, slot: str = STA
             for job in jobs:
                 started = time.monotonic()
                 status.watch_job(job["name"], watched)
-                scores[job["name"]] = _run_job(job, out, watched, model)
+                scores[job["name"]] = _run_job(job, out, watched, ADAPTER_NAME if adapter else model)
                 seconds = time.monotonic() - started
                 status.finish_job(job["name"], scores[job["name"]], seconds)
                 print(f"{job['name']}: {round(seconds, 1)}s", flush=True)
@@ -386,6 +399,7 @@ def measure(jobs: list[dict], run_id: str, model: str, gpu: str, slot: str = STA
     result = {
         "run_id": run_id,
         "model": model,
+        "adapter": adapter,
         "host": facts,
         "server_ready_seconds": ready_seconds,
         "dataset_report": report,
@@ -426,13 +440,15 @@ def status():
 
 
 @app.local_entrypoint()
-def main(phase: str = "base", model: str = "", gpu: str = "", slot: str = "", out: str = "") -> None:
+def main(
+    phase: str = "base", model: str = "", gpu: str = "", slot: str = "", adapter: str = "", out: str = ""
+) -> None:
     if phase not in PHASES:
         raise SystemExit(f"--phase must be one of {sorted(PHASES)}")
     model, gpu = model or MODEL, gpu or GPU
     run_id = f"{phase}-{time.strftime('%Y%m%d-%H%M%S')}"
-    print(f"{run_id}: {model} on {gpu}", flush=True)
-    result = measure.with_options(gpu=gpu).remote(PHASES[phase], run_id, model, gpu, slot or STATUS_KEY)
+    print(f"{run_id}: {model}{' + ' + adapter if adapter else ''} on {gpu}", flush=True)
+    result = measure.with_options(gpu=gpu).remote(PHASES[phase], run_id, model, gpu, slot or STATUS_KEY, adapter)
     destination = Path(out or os.environ.get("HALO_FT_OUT", "/tmp/ft_cyber_auth")) / f"{run_id}.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(result, indent=2))

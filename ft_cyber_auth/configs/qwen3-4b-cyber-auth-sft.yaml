@@ -19,7 +19,8 @@ dataset:
 conversation_field: prompt
 assistant_message_template: "<|im_start|>assistant\n"
 train_on_completions_only: true   # the prompt is the task; only the answer is ours to learn
-test_size: 0.0                    # eval, heldout and cedar_probe are scored separately, never here
+test_size: 0.02                   # 16 training rows held back to watch for overfitting;
+                                  # eval, heldout and cedar_probe are scored separately, never here
 
 # --- LoRA ---
 # Matched to the GRPO recipe so the second stage continues the same adapter shape.
@@ -56,6 +57,8 @@ packing: false                    # one task per row; packing would blend unrela
 output_dir: /cache/checkpoints/sft-qwen3-4b-cyber-auth
 save_only_model: true
 save_total_limit: 1
+eval_strategy: steps
+eval_steps: 25
 
 # --- Logging ---
 logging_steps: 1

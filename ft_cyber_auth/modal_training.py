@@ -38,7 +38,16 @@ image = (
     .add_local_dir(
         str(Path(__file__).parent.parent),
         remote_path=REPO,
-        ignore=["__pycache__", "*.pyc", ".git", "halo-ft", "checkpoints", "wandb"],
+        ignore=[
+            "__pycache__",
+            "*.pyc",
+            ".git",
+            ".pytest_cache",
+            ".ruff_cache",
+            ".venv",
+            "checkpoints",
+            "wandb",
+        ],
     )
 )
 app = modal.App("ft-cyber-auth-training")
