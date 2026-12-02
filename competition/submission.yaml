@@ -70,16 +70,25 @@ run:
 result:
   metric: "strict exact-match accuracy on held-out OpenFGA components, and mean completion tokens"        # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "fraction of tasks solved; tokens per answer"
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
+  baseline: 0.5000  # headline number WITHOUT your change (base commit, or the base model)
   value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: "78 held-out OpenFGA tasks across 26 connected components, temperature 1.0, top_p 0.95, max_tokens 8192, 3 seeds, scored by the upstream grading.py unmodified"    # anything else that fixes the measurement: batch size, context length, sampling settings
+  repeats: 3        # how many times you measured each side. At least 3.
+  seed: 0
+  conditions: "156 OpenFGA tasks held out of training (the eval and heldout splits pooled; every connected component is disjoint from the training split), 3 seeds (0, 1, 2), temperature 0.7, top_p 0.95, max_tokens 8192, scored by the upstream grading.py unmodified. Served with vLLM 0.32.0 on one L40S. A majority-class answer scores 0.3141 on this same set, so the baseline stands 18.6 points above guessing."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+  - {label: "pooled OpenFGA held out of training, 8k cap", baseline: 0.5000, value: null}
+  - {label: "heldout split alone, 8k cap", baseline: 0.3932, value: null}
+  - {label: "eval split alone, 8k cap", baseline: 0.6068, value: null}
+  - {label: "Cedar probe, in-distribution, 8k cap", baseline: 0.0710, value: null}
+  - {label: "the 113 Cedar tasks the dataset measured, 8 attempts", baseline: 0.0332, value: null}
+  - {label: "mean completion tokens, OpenFGA", baseline: 9, value: null}
+  - {label: "mean completion tokens, Cedar", baseline: 151, value: null}
+  - {label: "pooled OpenFGA, 16k cap", baseline: 0.3932, value: null}
+  - {label: "pooled OpenFGA, 32k cap", baseline: 0.3889, value: null}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -109,7 +118,7 @@ finetune:
   dataset: ""           # where your FULL training dataset is, on HuggingFace
   dataset_code: "ft_cyber_auth/prepare.py"      # path of the code that generated it
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: "python -m ft_cyber_auth.score --dataset data/cyber_auth --split heldout --base_url http://localhost:8000/v1 --model <served-model> --max_tokens 8192 --seeds 3"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "python -m ft_cyber_auth.score --dataset data/cyber_auth --split heldout,eval --base_url http://localhost:8000/v1 --model <served-model> --max_tokens 8192 --seeds 3"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -163,4 +172,4 @@ limitations: "Cedar, 610 of the 1,000 tasks, cannot be split without leakage: it
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "Qwen/Qwen3-4B-Instruct-2507", dataset_split: "cyber", eval_split: "heldout"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "Qwen/Qwen3-4B-Instruct-2507", dataset_split: "cyber", eval_split: "heldout,eval"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}

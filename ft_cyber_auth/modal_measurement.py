@@ -58,12 +58,22 @@ SPREAD_JOBS = [
 CALIBRATION_JOBS = [
     {"name": "published-113", "split": "all", "max_tokens": 8192, "seeds": 8, "measured_only": True},
 ]
+#: Caps spanning the Cedar answer length (about 90 tokens) up to well past what the model spends.
+TOKEN_CAPS = (128, 192, 256, 384, 512, 1024)
+# Where the tokens actually go: accuracy against a shrinking cap, which is the archetype's own axis.
+BUDGET_JOBS = [
+    *({"name": f"cedar-cap-{cap}", "split": "cedar_probe", "max_tokens": cap, "seeds": 3} for cap in TOKEN_CAPS),
+    # OpenFGA already answers in nine tokens; a 16-token cap measures whether anything is left to cut.
+    {"name": "openfga-cap-16", "split": "heldout", "max_tokens": 16, "seeds": 3},
+    {"name": "openfga-cap-32", "split": "heldout", "max_tokens": 32, "seeds": 3},
+]
 # Eight tasks, one seed, a short cap: proves the image, the server and the scorer for pennies.
 SMOKE_JOBS = [{"name": "smoke", "split": "heldout", "max_tokens": 512, "seeds": 1, "limit": 8}]
 PHASES = {
     "smoke": SMOKE_JOBS,
     "base": BASE_JOBS,
     "spread": SPREAD_JOBS,
+    "budget": BUDGET_JOBS,
     "calibration": CALIBRATION_JOBS,
     "all": [*BASE_JOBS, *SPREAD_JOBS],
 }
@@ -116,13 +126,25 @@ def _gpu_sample() -> dict:
     return reading
 
 
-def _host_facts() -> dict:
+def _gpu_name() -> str:
+    """The device nvidia-smi reports, which is the only account of the hardware worth recording."""
+    probe = subprocess.run(
+        ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return probe.stdout.strip() or probe.stderr.strip()[:200]
+
+
+def _host_facts(model: str, gpu: str) -> dict:
     """GPU, disk and memory as the container sees them, recorded beside the numbers."""
     usage = shutil.disk_usage("/cache")
     meminfo = Path("/proc/meminfo").read_text().splitlines()
     return {
-        "gpu": GPU,
-        "model": MODEL,
+        "gpu_requested": gpu,
+        "device": _gpu_name(),
+        "model": model,
         "vllm_version": VLLM_VERSION,
         "gpu_sample": _gpu_sample(),
         "cache_free_gib": round(usage.free / 1024**3, 1),
@@ -133,13 +155,13 @@ def _host_facts() -> dict:
 class _Status:
     """The live record of one run: the stage it is in, what each job did, and the GPU trace."""
 
-    def __init__(self, run_id: str, jobs: list[dict], facts: dict) -> None:
+    def __init__(self, run_id: str, jobs: list[dict], facts: dict, model: str, gpu: str) -> None:
         self.started = time.time()
         self.state = {
             "run_id": run_id,
             "kind": "measurement",
-            "model": MODEL,
-            "gpu": GPU,
+            "model": model,
+            "gpu": facts.get("device") or gpu,
             "host": facts,
             "stage": "starting",
             "started_at": self.started,
@@ -243,12 +265,12 @@ def _server_failure(log: Path, reason: str) -> RuntimeError:
     return RuntimeError(f"{reason}; the vllm log is printed above")
 
 
-def _serve_model(log: Path) -> subprocess.Popen:
+def _serve_model(log: Path, model: str) -> subprocess.Popen:
     log.parent.mkdir(parents=True, exist_ok=True)
     command = [
         "vllm",
         "serve",
-        MODEL,
+        model,
         "--port",
         str(SERVER_PORT),
         "--return-tokens-as-token-ids",
@@ -277,7 +299,7 @@ def _wait_until_healthy(server: subprocess.Popen, log: Path) -> float:
     raise _server_failure(log, f"vllm did not become healthy in {SERVER_READY_TIMEOUT_SECONDS}s")
 
 
-def _run_job(job: dict, out: Path, watched: Path) -> dict:
+def _run_job(job: dict, out: Path, watched: Path, model: str) -> dict:
     """Scores one split at one token budget; returns the scorer's own result document."""
     result = out / "scores" / f"{job['name']}.json"
     command = [
@@ -291,7 +313,7 @@ def _run_job(job: dict, out: Path, watched: Path) -> dict:
         "--base_url",
         f"http://127.0.0.1:{SERVER_PORT}/v1",
         "--model",
-        MODEL,
+        model,
         "--max_tokens",
         str(job["max_tokens"]),
         "--seeds",
@@ -322,11 +344,11 @@ def _run_job(job: dict, out: Path, watched: Path) -> dict:
     volumes={"/cache": cache, "/results": archive},
     timeout=4 * 60 * 60,
 )
-def measure(jobs: list[dict], run_id: str) -> dict:
+def measure(jobs: list[dict], run_id: str, model: str, gpu: str) -> dict:
     out = Path("/cache/run")
-    facts = _host_facts()
+    facts = _host_facts(model, gpu)
     print(json.dumps(facts, indent=2), flush=True)
-    status = _Status(run_id, jobs, facts)
+    status = _Status(run_id, jobs, facts, model, gpu)
     status.start()
     watched = out / "progress.json"
 
@@ -335,7 +357,7 @@ def measure(jobs: list[dict], run_id: str) -> dict:
         report = _build_dataset(out)
         status.enter("starting the server")
         log = out / "vllm.log"
-        server = _serve_model(log)
+        server = _serve_model(log, model)
         try:
             ready_seconds = _wait_until_healthy(server, log)
             status.state["server_ready_seconds"] = ready_seconds
@@ -343,7 +365,7 @@ def measure(jobs: list[dict], run_id: str) -> dict:
             for job in jobs:
                 started = time.monotonic()
                 status.watch_job(job["name"], watched)
-                scores[job["name"]] = _run_job(job, out, watched)
+                scores[job["name"]] = _run_job(job, out, watched, model)
                 seconds = time.monotonic() - started
                 status.finish_job(job["name"], scores[job["name"]], seconds)
                 print(f"{job['name']}: {round(seconds, 1)}s", flush=True)
@@ -356,7 +378,7 @@ def measure(jobs: list[dict], run_id: str) -> dict:
 
     result = {
         "run_id": run_id,
-        "model": MODEL,
+        "model": model,
         "host": facts,
         "server_ready_seconds": ready_seconds,
         "dataset_report": report,
@@ -397,12 +419,13 @@ def status():
 
 
 @app.local_entrypoint()
-def main(phase: str = "base", out: str = "") -> None:
+def main(phase: str = "base", model: str = "", gpu: str = "", out: str = "") -> None:
     if phase not in PHASES:
         raise SystemExit(f"--phase must be one of {sorted(PHASES)}")
+    model, gpu = model or MODEL, gpu or GPU
     run_id = f"{phase}-{time.strftime('%Y%m%d-%H%M%S')}"
-    print(f"{run_id}: {MODEL} on {GPU}", flush=True)
-    result = measure.remote(PHASES[phase], run_id)
+    print(f"{run_id}: {model} on {gpu}", flush=True)
+    result = measure.with_options(gpu=gpu).remote(PHASES[phase], run_id, model, gpu)
     destination = Path(out or os.environ.get("HALO_FT_OUT", "/tmp/ft_cyber_auth")) / f"{run_id}.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(result, indent=2))

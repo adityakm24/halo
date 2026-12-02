@@ -163,7 +163,7 @@ def _spread(records: list[dict]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, required=True, help="directory holding tasks.jsonl")
-    parser.add_argument("--split", default="eval", help="split to score, or 'all'")
+    parser.add_argument("--split", default="eval", help="split to score, 'all', or a comma-separated list")
     parser.add_argument("--family", default=None, help="restrict to one family")
     parser.add_argument("--base_url", required=True, help="OpenAI-compatible endpoint, e.g. http://localhost:8000/v1")
     parser.add_argument("--model", required=True)
@@ -184,7 +184,8 @@ def main() -> None:
 
     tasks = [json.loads(line) for line in (args.dataset / "tasks.jsonl").read_text().splitlines() if line.strip()]
     if args.split != "all":
-        tasks = [task for task in tasks if task["split"] == args.split]
+        wanted = {name.strip() for name in args.split.split(",") if name.strip()}
+        tasks = [task for task in tasks if task["split"] in wanted]
     if args.family:
         tasks = [task for task in tasks if task["family"] == args.family]
     if args.measured_only:

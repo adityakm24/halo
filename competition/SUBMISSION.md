@@ -38,8 +38,40 @@ verbose by default.
 
 ## Result
 
-Not yet measured. No GPU hours have been spent. What is measured, and reproduced byte-identically by
-the dataset build, is the corpus and the floors every model number will be read against.
+The base model is measured and nothing is trained yet. Qwen3-4B-Instruct-2507 as published, served on
+vLLM 0.32.0 on one L40S, three seeds, scored by the bundle's own `grading.py`:
+
+| Measurement | n | Strict | Floor | Above floor | Dense | Tokens |
+|---|---|---|---|---|---|---|
+| OpenFGA held out of training | 468 | 50.0% | 31.4% | +18.6 | 61.5% | 9 |
+| the heldout half alone | 234 | 39.3% | 34.6% | +4.7 | 53.3% | 9 |
+| the eval half alone | 234 | 60.7% | 28.2% | +32.5 | 69.8% | 9 |
+| Cedar probe, in-distribution | 183 | 7.1% | 0.0% | +7.1 | 70.5% | 150 |
+| the 113 Cedar tasks the dataset measured | 904 | 3.3% | 0.0% | +3.3 | 70.5% | 152 |
+
+The headline pools the two OpenFGA splits because both are held out of training: every connected
+component in each is disjoint from the training split, so pooling costs no leak-freedom, doubles the
+sample to 156 tasks and removes the choice of which half to quote. That choice turned out to matter
+more than the splitting method anticipated. The two halves carry the same family counts and score 21
+points apart, over floors that themselves differ by 6 points, because `splits.py` places components
+largest-first by quota and stratifies nothing else. Both halves are published above for that reason.
+
+Three facts about the base model shape what can be claimed.
+
+It writes almost nothing. Nine tokens per OpenFGA answer, 150 per Cedar answer, and the budget curve is flat:
+8,192, 16,384 and 32,768 give 39.3%, 39.3% and 38.9% on the heldout half with no truncation anywhere.
+Capping OpenFGA at 16 tokens still returns 39.7%. A claim of the "same accuracy for fewer tokens" kind
+therefore has no room on OpenFGA at all, and on Cedar it is bounded by the 90 tokens the answer itself
+needs against the 150 the model emits.
+
+It is barely above guessing on the half that matters most. The heldout half's 39.3% stands 4.7 points
+over a majority-class answer. The pooled figure is healthier at 18.6 points, and both are published.
+
+It disagrees with itself too rarely to learn from. At temperature 1.0 with eight samples per task, 57%
+of Cedar tasks and 86% of OpenFGA tasks return eight identical dense scores. GRPO standardises
+advantage within the group, so those groups carry no gradient at all and `drop_degenerate_groups`
+discards them. Screening tasks on non-zero spread is therefore a requirement of the training run, not
+an optimisation of it.
 
 Reference policies, over all 1,000 tasks, on the shipped metric and on the dense one:
 
@@ -54,9 +86,10 @@ its 250 answer keys are the empty list, so `{"objects":[]}` is right 36% of the 
 
 Published numbers on the same task: Inkling 2 Mini solves 433 of 1,000 at an 8,192-token cap, the
 only clean single-budget comparator. The dataset's own difficulty measurement puts Qwen3.8-27B at
-14.8% over the 113 Cedar tasks it covers, from eight attempts each. The dataset card's 842 of 1,000
-is a cumulative figure from retrying capped responses at successively larger budgets, so it is not a
-point on a budget curve and is not used as one.
+14.8% over the 113 Cedar tasks it covers, from eight attempts each; our 4B scores 3.3% on that same
+set under the same eight-attempt protocol, solving 6 of the 113 at least once against the 27B's 45.
+The dataset card's 842 of 1,000 is a cumulative figure from retrying capped responses at successively
+larger budgets, so it is not a point on a budget curve and is not used as one.
 
 Both metrics are reported for every figure we publish, and each is published beside its floor.
 
