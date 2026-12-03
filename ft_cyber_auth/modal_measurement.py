@@ -117,6 +117,17 @@ PHASES = {
             "seeds": 3,
         },
     ],
+    # The pair whose training half shares no domain, and so no vocabulary, with its eval half:
+    # the only set here that can be trained on and scored within.
+    "disjoint": [
+        {
+            "name": "synthetic-disjoint",
+            "split": "synthetic_eval",
+            "dataset": "/cache/synthetic/disjoint",
+            "max_tokens": 8192,
+            "seeds": 3,
+        },
+    ],
     "calibration": CALIBRATION_JOBS,
     "all": [*BASE_JOBS, *SPREAD_JOBS],
 }

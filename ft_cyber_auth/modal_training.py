@@ -27,6 +27,10 @@ STAGES = {
         "scripts/training/sft.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-balanced.yaml",
     ),
+    "sft_disjoint": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-disjoint.yaml",
+    ),
     "offline_grpo": (
         "scripts/training/grpo/offline.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo.yaml",

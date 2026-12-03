@@ -115,12 +115,46 @@ prompt. Body-only, the median held-out task's nearest training task is **0.342**
 156 sit above 0.7, not 92. 61 tasks are genuinely dissimilar, and the SFT gain on those alone is
 +20.8 points, so the held-out number measures learning and not only recall.
 
-**The leak-free Cedar number is the generated one.** Cedar's 610 tasks form a single connected
-component of 609, so the 79.2% probe is in-distribution, and 91.5% on the dataset's own 113 measured
-tasks is contaminated and is **not** comparable with the published Qwen3.8-27B figure of 14.8% on
-that same set. The 200 freshly generated Cedar tasks, whose median similarity to the shipped corpus
-is 0.204, carry the only leak-free Cedar measurement we have: 9.3% to 12.8% over a 6.0% majority
-floor, with the token cut holding at 48%. The gain is small and it is the honest one.
+**The leak-free Cedar number is the generated one, and it is a null.** Cedar's 610 tasks form a
+single connected component of 609, so the 79.2% probe is in-distribution, and 91.5% on the dataset's
+own 113 measured tasks is contaminated and is **not** comparable with the published Qwen3.8-27B
+figure of 14.8% on that same set. On 200 freshly generated Cedar tasks whose median similarity to the
+shipped corpus is 0.204, the submitted arm scores 12.8% against the base model's 9.3%, over a 6.0%
+majority floor — and that 3.5-point gain **does not replicate**. See below.
+
+### The gain on generated Cedar does not survive a harder set
+
+A second generated pair tests whether leak-free *training* data moves the leak-free number, which the
+3.5 points above cannot answer: the submitted arm learned Cedar from a corpus whose held-out half it
+had largely seen, so the gain is equally consistent with "hard at 4B" and with "SFT on near-duplicates
+teaches recall". The pair draws its 500 training and 200 eval tasks from **disjoint domains**, so the
+eval shares no vocabulary with the training half — nearest-training-task similarity 0.237 median,
+0.251 at worst, below our real held-out split's own 0.342. Its tasks carry 2–5 policies and 3–6
+requests against the shipped corpus's 1–2 and 3–4, so it is also harder. A third arm was trained on
+its 500 leak-free rows with the submitted arm's recipe, and all three were scored on the same 200:
+
+| | strict | dense | tokens |
+|---|---|---|---|
+| base model | 1.33% | 49.4% | 160.1 |
+| submitted arm, trained on the shipped corpus | 2.33% | 49.5% | 82.4 |
+| arm trained on 500 leak-free Cedar tasks | 1.00% | 45.7% | 84.8 |
+| floor a majority answer reaches | 2.00% | 46.8% | — |
+
+**Every arm sits at or below the floor.** At 200 tasks a point is two tasks, the per-seed spread
+overlaps completely, and the leak-free-trained arm is the worst of the three. Training on leak-free
+Cedar did not move leak-free Cedar. The arm is not broken: it reaches a training loss of 0.092 and
+95.4% token accuracy with an eval loss of 0.122, so it fits its own data well and still cannot decide
+an authorization question it has not seen.
+
+So the honest reading of every Cedar accuracy figure in this submission is that it is
+in-distribution, and that Cedar SFT at 4B taught the shape of the answer rather than the decision.
+Strict exact-match demands every request in a 3–6 request answer be right at once, and nothing here
+clears a constant.
+
+**What does replicate is the token claim**, on data no arm trained on: 160.1 tokens to 82.4, a 49%
+cut, against 131.4 to 68.3 and 48% on the first generated set and 150 to 78 in distribution. Both
+trained arms halve their output, including the one that learned from a different corpus, with a 100%
+parse rate and nothing truncated at any budget. That is the Cedar result this submission stands on.
 
 ### Why the dense reward is weighted as it is
 
@@ -228,10 +262,17 @@ Cedar is reported as in-distribution evidence and nothing more.
   out. It is the cheapest thing left undone.
 - **The checkpoint is not published.** `finetune.checkpoint` is empty: the adapter lives on a Modal
   volume and has not been pushed to the Hub.
-- The leak-free Cedar eval now exists but it is ours. 200 freshly composed items, answered by
-  `@cedar-policy/cedar-wasm@4.15.0` and gated by re-deriving all 610 shipped Cedar answers byte for
-  byte first, is a real measurement and still a set we built; a third party did not write it. It is
-  also Cedar-only and 200 items wide, so the 9.3% to 12.8% move is 7 tasks.
+- **No Cedar accuracy claim survives a leak-free measurement.** Both generated sets are ours, answered
+  by `@cedar-policy/cedar-wasm@4.15.0` and gated by re-deriving all 610 shipped Cedar answers and
+  re-rendering all 1,000 shipped prompts byte for byte first, and a third party wrote neither. They
+  are 200 items each, so the 3.5-point move on the first is 7 tasks and the second is a null at the
+  floor. Cedar here is a token-efficiency result and an in-distribution accuracy result, nothing more.
+- The two generated sets are not on one scale: the first mimics the shipped shape at 1-2 policies and
+  3-4 requests, the second draws 2-5 and 3-6. Strict exact-match compounds over requests, so the base
+  model scores 9.3% on one and 1.3% on the other. Neither number should be read against the other.
+- The leak-free-trained arm is 500 Cedar-only rows against the submitted arm's 1,040 mixed ones, so
+  that comparison is directional, not controlled. What it rules out is the optimistic reading, not
+  every reading.
 - The corpus written elsewhere is 97% OpenFGA and entirely `check`, so it constrains neither the
   `list-objects` family nor Cedar. Transfer and leak-free Cedar are two different measurements and
   neither substitutes for the other.
@@ -250,10 +291,10 @@ Cedar is reported as in-distribution evidence and nothing more.
 - The base checkpoint is instruction-tuned, for the reasons under "What changed and why". Numbers here
   are therefore not comparable with a run that starts from a base checkpoint and picks up its
   formatting gain as well.
-- Cedar carries plenty of trainable signal in distribution — 7.1% to 79.2% on the probe — and almost
-  none of it is demonstrably transferable: 12.8% on freshly generated items. Those two numbers sit in
-  the same row of the same table and the gap between them is the honest size of what Cedar training
-  bought.
+- Cedar carries plenty of trainable signal in distribution — 7.1% to 79.2% on the probe — and none of
+  it is demonstrably transferable: 12.8% on one generated set and 2.3% at a 2.0% floor on a harder
+  one. The gap between 79.2% and those two is the honest size of what Cedar training bought, and the
+  honest size is zero outside the distribution it trained on.
 
 ## Acknowledgment
 
