@@ -128,6 +128,15 @@ PHASES = {
             "seeds": 3,
         },
     ],
+    "disjoint_matched": [
+        {
+            "name": "synthetic-disjoint-matched",
+            "split": "synthetic_eval",
+            "dataset": "/cache/synthetic/disjoint-matched",
+            "max_tokens": 8192,
+            "seeds": 3,
+        },
+    ],
     "calibration": CALIBRATION_JOBS,
     "all": [*BASE_JOBS, *SPREAD_JOBS],
 }

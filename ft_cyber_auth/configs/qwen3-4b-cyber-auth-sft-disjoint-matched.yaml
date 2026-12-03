@@ -1,0 +1,70 @@
+# SFT, arm E — arm D's experiment again, on a set whose shape leaves the strict metric room.
+#
+# Arm C learned from the shipped corpus, whose held-out half it had largely seen: every held-out
+# task's nearest training task sits at a body-only similarity of 0.342 median, and Cedar cannot be
+# partitioned at all. So its +3.5 points on a leak-free Cedar eval is consistent with two different
+# stories — the task is genuinely hard at 4B, or SFT on near-duplicates teaches recall that does not
+# transfer. This arm separates them: it trains on 500 generated tasks drawn from treasury, clinical
+# and platform, and is scored on 200 drawn from records, campus and depot. Disjoint domains, so the
+# eval shares no vocabulary with the training set: nearest-training-task similarity is 0.237 median
+# and 0.251 at its worst, below the real held-out split's own 0.342.
+#
+# Labels come from @cedar-policy/cedar-wasm, gated by re-deriving all 610 shipped Cedar answers and
+# re-rendering all 1,000 shipped prompts byte for byte first. The set is 50.0% allow by construction,
+# so nothing here reintroduces the label prior arm C was built to fix.
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+
+# --- Dataset ---
+dataset:
+- /cache/synthetic/disjoint-matched/sft.jsonl
+conversation_field: prompt
+assistant_message_template: "<|im_start|>assistant\n"
+train_on_completions_only: true
+test_size: 0.02
+
+# --- LoRA ---
+# Identical to arm C, so the adapter shape is not a variable.
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+lora_task_type: CAUSAL_LM
+
+# --- Training ---
+# 400 rows at 16 per optimizer step is 25 steps an epoch, 50 in all. Everything else is arm D's, so
+# the two arms differ only in the corpus they read.
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8
+num_train_epochs: 2.0
+learning_rate: 5.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 8
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# --- Sequence length ---
+# The longest row is about 7,400 characters, still over 2,048 tokens, so the window stays at arm D's
+# 4,096 rather than arm C's 2,048: truncation here corrupts an answer with no error raised.
+max_length: 4096
+packing: false
+
+# --- Output ---
+output_dir: /cache/checkpoints/sft-disjoint-matched
+save_only_model: true
+save_total_limit: 1
+eval_strategy: steps
+eval_steps: 15
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none

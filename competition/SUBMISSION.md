@@ -109,11 +109,39 @@ arm and is not run.
 
 ### Two corrections to what an earlier version of this file claimed
 
-**Our held-out split is far less contaminated than first reported.** Measuring character-shingle
-similarity over whole prompts counted the shared instruction preamble, which is 61–62% of an OpenFGA
-prompt. Body-only, the median held-out task's nearest training task is **0.342**, not 0.73, and 9 of
-156 sit above 0.7, not 92. 61 tasks are genuinely dissimilar, and the SFT gain on those alone is
-+20.8 points, so the held-out number measures learning and not only recall.
+**We withdraw every near-duplicate figure, including the one that replaced the first one.** This
+file previously said the median held-out task's nearest training task sits at 0.73, then corrected
+that to 0.342 with 61 genuinely dissimilar tasks carrying a +20.8 gain. Rebuilding the dataset and
+measuring it five ways shows why both numbers were worthless: the statistic is dominated by the
+shingle granularity, not by the corpus. Nearest training task over the 156 held-out OpenFGA tasks,
+body-only in every row, with the family's shared prefix stripped (it is 57–58% of an OpenFGA prompt):
+
+| shingle | median | above 0.7 | below 0.5 |
+|---|---|---|---|
+| 5 characters | 0.875 | 134 / 156 | 2 |
+| 10 characters | 0.783 | 104 / 156 | 17 |
+| 20 characters | 0.647 | 58 / 156 | 48 |
+| 3 words | 0.611 | 43 / 156 | 49 |
+| 5 words | 0.420 | 20 / 156 | 94 |
+
+Both published figures sit inside that range, and so does any figure anyone else computes, which is
+the point. "Body-only Jaccard" is not one measure: it is a family of them whose answer moves by more
+than half the scale, and three independent implementations of it in this project produced three
+different numbers for the same corpus. **No claim about contamination in this submission rests on
+it.** The +20.8-point gain on "genuinely dissimilar" tasks is withdrawn with the rest; at 5-character
+shingles only 2 of 156 tasks qualify, so the subset it was computed over is an artifact of a choice
+nobody pinned.
+
+What this costs us is the argument that the held-out OpenFGA gain measures learning rather than
+recall. We are not making that argument from text statistics any more.
+
+**What replaces it does not depend on any similarity measure.** The 1,594 engine-labelled items of
+AuthorizationPairs were composed by other people, from different upstream repositories, and
+published before this work; leak-freeness there is a fact about provenance, not a number anyone has
+to agree on. The submitted arm scores 73.8% on them against a 62.8% floor, and the base model 68.6%.
+That is the generalisation evidence this submission stands on, and the held-out OpenFGA figure is
+reported as what it is: a number on tasks from components disjoint from training, drawn from the
+same 390-task corpus and sharing its templates.
 
 **The leak-free Cedar number is the generated one, and it is a null.** Cedar's 610 tasks form a
 single connected component of 609, so the 79.2% probe is in-distribution, and 91.5% on the dataset's
@@ -129,7 +157,7 @@ A second generated pair tests whether leak-free *training* data moves the leak-f
 had largely seen, so the gain is equally consistent with "hard at 4B" and with "SFT on near-duplicates
 teaches recall". The pair draws its 500 training and 200 eval tasks from **disjoint domains**, so the
 eval shares no vocabulary with the training half — nearest-training-task similarity 0.237 median,
-0.251 at worst, below our real held-out split's own 0.342. Its tasks carry 2–5 policies and 3–6
+0.251 at worst, on the generator's own measure. Its tasks carry 2–5 policies and 3–6
 requests against the shipped corpus's 1–2 and 3–4, so it is also harder. A third arm was trained on
 its 500 leak-free rows with the submitted arm's recipe, and all three were scored on the same 200:
 
@@ -229,7 +257,7 @@ answers would show flat Cedar accuracy whether or not its reasoning had degraded
 accuracy can hide a regression as readily as it can fake a gain.
 
 So the quality guarantee rests on two things that Cedar cannot weaken: the held-out OpenFGA
-components, which are leak-free by construction, and gauntlet step 4, the judges' own fixed check on
+components, which no training scenario touches, and gauntlet step 4, the judges' own fixed check on
 instruction following, general knowledge, math and tool use, run on the base model and on ours. That
 second one we neither control nor can contaminate, which is exactly why it is the right backstop.
 Cedar is reported as in-distribution evidence and nothing more.
