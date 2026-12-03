@@ -1,0 +1,65 @@
+# SFT, arm B — the same stage with its label skew corrected and less fitting.
+#
+# The first run taught the corpus's prior: our answers are 36.2% allow, and the model's ALLOW rate
+# on an independently written corpus fell from 55% to 27%, below the always-ALLOW floor. GRPO could
+# not undo it, because every sample in a group carried the same prior and group-relative advantage
+# subtracts exactly that.
+#
+# This set is 48.0% allow: the 175 permissive tasks appear three times, 76 deny-only tasks are
+# dropped, 707 of 783 distinct tasks remain. One epoch at half the rate, because the first run
+# reached a loss of 0.014 and memorising a corpus means memorising its label distribution.
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+
+# --- Dataset ---
+dataset:
+- /cache/run/data/sft_balanced.jsonl
+conversation_field: prompt
+assistant_message_template: "<|im_start|>assistant\n"
+train_on_completions_only: true   # the prompt is the task; only the answer is ours to learn
+test_size: 0.02                   # 16 training rows held back to watch for overfitting;
+                                  # eval, heldout and cedar_probe are scored separately, never here
+
+# --- LoRA ---
+# Matched to the GRPO recipe so the second stage continues the same adapter shape.
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+lora_task_type: CAUSAL_LM
+
+# --- Training ---
+# 783 rows at 16 per optimizer step is 49 steps an epoch.
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+num_train_epochs: 1.0
+learning_rate: 5.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 16
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# --- Sequence length ---
+# The longest prompt is about 1,530 tokens and the longest answer about 100, so nothing is truncated.
+max_length: 2048
+packing: false                    # one task per row; packing would blend unrelated policies
+
+# --- Output ---
+output_dir: /cache/checkpoints/sft-balanced
+save_only_model: true
+save_total_limit: 1
+eval_strategy: steps
+eval_steps: 25
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none                   # the judges' rerun has no tokens

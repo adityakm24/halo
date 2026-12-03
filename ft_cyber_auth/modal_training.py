@@ -23,6 +23,10 @@ GPU = os.environ.get("FT_TRAIN_GPU", "H100")
 REPO = "/workspace"
 STAGES = {
     "sft": ("scripts/training/sft.py", "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft.yaml"),
+    "sft_balanced": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-balanced.yaml",
+    ),
     "offline_grpo": (
         "scripts/training/grpo/offline.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo.yaml",
@@ -38,7 +42,9 @@ image = (
             # The measurement runs already cached the weights here, so training re-downloads nothing.
             "HF_HOME": "/cache/hf",
             "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
-            "TMPDIR": "/cache/tmp",
+            # Container-local: a Modal volume cannot host the Unix socket a dataset
+            # worker pool binds, which fails as OSError 95 once the pool is large enough.
+            "TMPDIR": "/tmp",
         }
     )
     .add_local_dir(
@@ -144,8 +150,12 @@ def train(stage: str, overrides: list[str]) -> dict:
 
 
 @app.local_entrypoint()
-def main(stage: str = "sft", steps: int = 0) -> None:
+def main(stage: str = "sft", steps: int = 0, epochs: float = 0.0, lr: float = 0.0) -> None:
     overrides = [f"--max_steps={steps}"] if steps else []
+    if epochs:
+        overrides.append(f"--num_train_epochs={epochs}")
+    if lr:
+        overrides.append(f"--learning_rate={lr}")
     result = train.remote(stage, overrides)
     print(f"{result['stage']} finished in {result['seconds']}s -> {result['output_dir']}")
     for name in result["written"]:
