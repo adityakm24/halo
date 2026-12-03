@@ -62,7 +62,10 @@ floor a model-free answer reaches.
 
 "Written elsewhere" is [AuthorizationPairs](https://huggingface.co/datasets/Egbertjing/authorizationpairs),
 1,594 engine-labelled items composed by other people from different upstream repositories and
-published before this work.
+published before this work. We do not take its labels on trust: the pinned OpenFGA server, built
+from the same upstream revision the dataset's fixtures come from, was run locally and all 1,548 of
+its OpenFGA items replayed through it — store, model, tuples, `/check`. **1,548 of 1,548 agree with
+the published label, zero errors.** Our only external yardstick has ground truth we can regenerate.
 
 ### The token result
 

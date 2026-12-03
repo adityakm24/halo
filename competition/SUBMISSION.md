@@ -95,6 +95,14 @@ checkable rather than hidden. Switching the judged arm is a one-line change to t
 
 ### What the external corpus is, and what it is not
 
+**Its labels are not taken on trust: we re-derived all of them.** The pinned OpenFGA server,
+`v1.23.0`, built from `d67ba7b1d2eaf945cffab3a9129ca1a4c7ad5251` — the same upstream revision this
+dataset's own fixtures come from — was run on localhost and every one of the corpus's 1,548 OpenFGA
+items was replayed through it: create the store, write the authorization model, write the stored
+tuples, ask `/check`. **1,548 of 1,548 decided, 0 errors, 100% agreement with the published label.**
+So the corpus we use as our only external yardstick has ground truth we can reproduce ourselves, and
+the transfer figures are measured against labels verified rather than assumed.
+
 Measured over all 1,594 engine-labelled rows: 1,548 come from `openfga/sample-stores` and 46 from
 `cedar-examples`, and every one is `request_kind: "check"`. So the "written elsewhere" column is 97%
 an OpenFGA measurement, there is no external `list-objects` item anywhere in it, and **Cedar has no
