@@ -40,7 +40,7 @@ lora_task_type: CAUSAL_LM
 # 783 rows at 16 per optimizer step is 49 steps an epoch.
 per_device_train_batch_size: 4
 gradient_accumulation_steps: 4
-num_train_epochs: 1.0
+num_train_epochs: 2.0
 learning_rate: 5.0e-05
 lr_scheduler_type: cosine
 warmup_steps: 16

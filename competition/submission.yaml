@@ -71,24 +71,27 @@ result:
   metric: "strict exact-match accuracy on held-out OpenFGA components, and mean completion tokens"        # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "fraction of tasks solved; tokens per answer"
   baseline: 0.5000  # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
+  value: 0.6282     # the same WITH it
   repeats: 3        # how many times you measured each side. At least 3.
   seed: 0
-  conditions: "156 OpenFGA tasks held out of training (the eval and heldout splits pooled; every connected component is disjoint from the training split), 3 seeds (0, 1, 2), temperature 0.7, top_p 0.95, max_tokens 8192, scored by the upstream grading.py unmodified. Served with vLLM 0.32.0 on one L40S. A majority-class answer scores 0.3141 on this same set, so the baseline stands 18.6 points above guessing."    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "156 OpenFGA tasks held out of training (the eval and heldout splits pooled; every connected component is disjoint from the training split), 3 seeds (0, 1, 2), temperature 0.7, top_p 0.95, max_tokens 8192, scored by the upstream grading.py unmodified. Base and trained measured by the same harness, served with vLLM 0.32.0 on one L40S, the trained side as a LoRA adapter on the same base weights. A majority-class answer scores 0.3141 on this same set, so the baseline stands 18.6 points above guessing and the trained value 31.4 above. The two token-budget rows are heldout-only, which is where the budget curve was measured; nothing truncates at any budget. The AuthorizationPairs row is 1 seed at temperature 0 and a 16-token cap, which is all a one-word verdict needs, and its majority-label floor is 0.6280, so the trained value stands 11.0 points above a constant answer and the base 5.8. The generated-Cedar row is 3 seeds against a 200-item set composed for this work and answered by cedar-wasm, majority floor 0.0600."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
-  - {label: "pooled OpenFGA held out of training, 8k cap", baseline: 0.5000, value: null}
-  - {label: "heldout split alone, 8k cap", baseline: 0.3932, value: null}
-  - {label: "eval split alone, 8k cap", baseline: 0.6068, value: null}
-  - {label: "Cedar probe, in-distribution, 8k cap", baseline: 0.0710, value: null}
-  - {label: "the 113 Cedar tasks the dataset measured, 8 attempts", baseline: 0.0332, value: null}
-  - {label: "mean completion tokens, OpenFGA", baseline: 9, value: null}
-  - {label: "mean completion tokens, Cedar", baseline: 151, value: null}
-  - {label: "pooled OpenFGA, 16k cap", baseline: 0.3932, value: null}
-  - {label: "pooled OpenFGA, 32k cap", baseline: 0.3889, value: null}
+  - {label: "pooled OpenFGA held out of training, 8k cap", baseline: 0.5000, value: 0.6282}
+  - {label: "heldout split alone, 8k cap", baseline: 0.3932, value: 0.5897}
+  - {label: "eval split alone, 8k cap", baseline: 0.6068, value: 0.6667}
+  - {label: "heldout split alone, 16k cap", baseline: 0.3932, value: 0.5855}
+  - {label: "heldout split alone, 32k cap", baseline: 0.3889, value: 0.5855}
+  - {label: "Cedar probe, in-distribution, 8k cap", baseline: 0.0710, value: 0.7923}
+  - {label: "the 113 Cedar tasks the dataset measured, in-distribution, 8 attempts", baseline: 0.0332, value: 0.9148}
+  - {label: "AuthorizationPairs, 1594 engine-labelled items written elsewhere", baseline: 0.6860, value: 0.7378}
+  - {label: "200 freshly generated Cedar items, leak-free", baseline: 0.0933, value: 0.1283}
+  - {label: "mean completion tokens, OpenFGA", baseline: 9, value: 8.2}
+  - {label: "mean completion tokens, Cedar probe", baseline: 151, value: 78.0}
+  - {label: "mean completion tokens, generated Cedar", baseline: 131.4, value: 68.3}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -113,8 +116,8 @@ optimization:
 finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: "ft_cyber_auth/configs/qwen3-4b-cyber-auth-lora.yaml"            # path of the Halo config you trained with
-  command: "torchrun --nproc_per_node=1 ft_cyber_auth/train.py ft_cyber_auth/configs/qwen3-4b-cyber-auth-lora.yaml"           # the training command you ran. Its seed goes in result.seed.
+  recipe: "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-balanced.yaml"            # path of the Halo config you trained with
+  command: "python scripts/training/sft.py ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-balanced.yaml"           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
   dataset_code: "ft_cyber_auth/prepare.py"      # path of the code that generated it
   generated_with: []    # models that generated the data, each as "<service>: <model>"
@@ -167,8 +170,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts: []       # paths with logs, traces or profiles
 agents:
 - {name: "Claude Code", model: "claude-opus-5"}          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Both metrics are reported for every number: the shipped canonical-JSON equality (computed by the bundle's own grading.py, byte-identical across all 1,000 tasks) and our dense reward. The reference floors are published beside them, because a constant answer already scores 9.0 percent strict and a majority-class answer at the correct answer shape scores 13.5 percent, so any figure below that means nothing. The dataset's quality bar is historical-openenv-authorization-controls with nine_point_qualified false and training_admissible and usage both null: not marked inadmissible, and not positively reviewed either."           # free form: anything else the judges should know
-limitations: "Cedar, 610 of the 1,000 tasks, cannot be split without leakage: its group_id equals structural_key and is unique per task, and union-find over its source fixtures leaves a single component of 609 tasks. So no Cedar accuracy gain is claimed as held out. The OpenFGA tasks are native upstream cases from a public repository at a known revision, so they may sit in pretraining data; the composed Cedar ones are new pairings of public fixtures. The dataset ships a per-task difficulty measurement for 113 Cedar tasks only and none for the 390 OpenFGA ones, so the task screening is measured against Qwen3-4B ourselves."     # free form: where it does not help, what it costs, what you did not test
+notes: "Arms measured, all on the judged metric then on AuthorizationPairs, so the trade is visible: base 0.5000 / 0.6860; SFT 1 epoch skewed labels 0.5600 / 0.5950; SFT 1 epoch balanced 0.5727 / 0.7277; SFT 2 epochs balanced 0.6282 / 0.7378, the submitted arm; SFT 2 epochs skewed 0.7370 / 0.5900; offline GRPO on that last arm 0.7778 / 0.5960. The share of ALLOW answers each gives on that external corpus, against its 0.6280 ALLOW rate: base 0.551, skewed arms 0.290 and 0.274, balanced arms 0.615 and 0.633. Both metrics are reported for every number: the shipped canonical-JSON equality (computed by the bundle's own grading.py, byte-identical across all 1,000 tasks) and our dense reward. The reference floors are published beside them, because a constant answer already scores 9.0 percent strict and a majority-class answer at the correct answer shape scores 13.5 percent, so any figure below that means nothing. The dataset's quality bar is historical-openenv-authorization-controls with nine_point_qualified false and training_admissible and usage both null: not marked inadmissible, and not positively reviewed either."           # free form: anything else the judges should know
+limitations: "The general-capability check (gauntlet step 4) is not run, so a regression outside authorization is not ruled out, and the adapter is not published to the Hub. Label balancing was aggregate rather than per family: on the 46 Cedar items of AuthorizationPairs every arm answers BLOCK 46 times out of 46, so the deny prior was corrected on OpenFGA and left intact on Cedar. That external corpus is also 97 percent OpenFGA and entirely request_kind check, so it constrains neither the list-objects family nor Cedar. The leak-free Cedar eval is 200 items we composed ourselves, so the 9.3 to 12.8 percent move is 7 tasks. Offline GRPO scores 0.7778 on the judged metric, 15 points above the submitted arm, and 0.5960 on the corpus written elsewhere, below the 0.6280 constant-answer floor there; the arm that generalises is submitted instead and both are published. Cedar, 610 of the 1,000 tasks, cannot be split without leakage: its group_id equals structural_key and is unique per task, and union-find over its source fixtures leaves a single component of 609 tasks. So no Cedar accuracy gain is claimed as held out. The OpenFGA tasks are native upstream cases from a public repository at a known revision, so they may sit in pretraining data; the composed Cedar ones are new pairings of public fixtures. The dataset ships a per-task difficulty measurement for 113 Cedar tasks only and none for the 390 OpenFGA ones, so the task screening is measured against Qwen3-4B ourselves."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

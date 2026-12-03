@@ -15,17 +15,23 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-Qwen3-4B is post-trained with async GRPO on the 1,000 authorization-policy tasks of
-`harness-hub/UltraTerminal`, split `cyber`: 610 Cedar tasks and 390 OpenFGA ones. Each task is a
-policy, an entity snapshot and a list of requests, all as prompt text, and the answer is one JSON
-object. The work is a new package, `ft_cyber_auth/`, plus a `cyber_authorization` environment
-registered through a launcher wrapper; nothing in `halo/` changes.
+Qwen3-4B is post-trained on the 1,000 authorization-policy tasks of `harness-hub/UltraTerminal`,
+split `cyber`: 610 Cedar tasks and 390 OpenFGA ones. Each task is a policy, an entity snapshot and a
+list of requests, all as prompt text, and the answer is one JSON object. The work is a new package,
+`ft_cyber_auth/`, plus a `cyber_authorization` environment registered through a launcher wrapper;
+nothing in `halo/` changes.
+
+The submitted checkpoint is a LoRA SFT adapter trained on a label-balanced build of that corpus.
+Offline GRPO on top of an SFT arm was also trained and measured, and the Result section says why it
+is reported rather than handed in. Online and async GRPO both need a separate vLLM server container,
+which the judges' single-command rerun does not have, so neither is part of the submission.
 
 The reason it needs new code is the reward. The shipped reward is all-or-nothing canonical-JSON
 equality, which a 4B model earns on almost nothing, so GRPO sees no gradient. `ft_cyber_auth/reward.py`
 adds a dense reward that dispatches on the task's `family`, because the three families have three
 different answer schemas, and it owns the shipped metric too, so the training signal and the eval
-cannot drift apart.
+cannot drift apart. It is the reward the offline GRPO arm trained against and the second metric every
+figure below is reported with.
 
 The base checkpoint is the instruction-tuned `Qwen3-4B-Instruct-2507`, which is also Halo's own 4B
 reference for environmental GRPO. That choice makes the headline smaller on purpose. A base,
@@ -38,60 +44,83 @@ verbose by default.
 
 ## Result
 
-The base model is measured and nothing is trained yet. Qwen3-4B-Instruct-2507 as published, served on
-vLLM 0.32.0 on one L40S, three seeds, scored by the bundle's own `grading.py`:
+Trained. The judged metric is strict exact-match on the 156 OpenFGA tasks held out of training,
+scored by the bundle's own `grading.py`, three seeds, temperature 0.7, served on vLLM 0.32.0 on one
+L40S. What we submit is a LoRA SFT adapter trained on label-balanced data. Offline GRPO was also run
+and scores 15 points higher on the judged metric; it is reported here and is not what we hand in,
+for the reason the last two columns give.
 
-| Measurement | n | Strict | Floor | Above floor | Dense | Tokens |
-|---|---|---|---|---|---|---|
-| OpenFGA held out of training | 468 | 50.0% | 31.4% | +18.6 | 61.5% | 9 |
-| the heldout half alone | 234 | 39.3% | 34.6% | +4.7 | 53.3% | 9 |
-| the eval half alone | 234 | 60.7% | 28.2% | +32.5 | 69.8% | 9 |
-| Cedar probe, in-distribution | 183 | 7.1% | 0.0% | +7.1 | 70.5% | 150 |
-| the 113 Cedar tasks the dataset measured | 904 | 3.3% | 0.0% | +3.3 | 70.5% | 152 |
+| arm | held out (156) | Cedar probe | generated Cedar (200) | written elsewhere (1,594) | ALLOW there |
+|---|---|---|---|---|---|
+| base model | 50.0% | 7.1% | 9.3% | 68.6% | 55.1% |
+| SFT 1 epoch, skewed labels | 56.0% | 21.3% | — | 59.5% | 29.0% |
+| SFT 1 epoch, balanced | 57.3% | 31.1% | — | 72.8% | 61.5% |
+| **SFT 2 epochs, balanced — submitted** | **62.8%** | **79.2%** | **12.8%** | **73.8%** | **63.3%** |
+| SFT 2 epochs, skewed | 73.7% | 77.6% | — | 59.0% | 26.7% |
+| + offline GRPO on that arm | 77.8% | 82.5% | — | 59.6% | 27.4% |
+| floor a model-free answer reaches | 31.4% | 0.0% | 6.0% | 62.8% | — |
 
-The headline pools the two OpenFGA splits because both are held out of training: every connected
-component in each is disjoint from the training split, so pooling costs no leak-freedom, doubles the
-sample to 156 tasks and removes the choice of which half to quote. That choice turned out to matter
-more than the splitting method anticipated. The two halves carry the same family counts and score 21
-points apart, over floors that themselves differ by 6 points, because `splits.py` places components
-largest-first by quota and stratifies nothing else. Both halves are published above for that reason.
+"Written elsewhere" is [AuthorizationPairs](https://huggingface.co/datasets/Egbertjing/authorizationpairs),
+1,594 engine-labelled items composed by other people from different upstream repositories. Four
+results come out of that table.
 
-Three facts about the base model shape what can be claimed.
+**The token claim, which the label bias cannot touch.** Cedar completions fall from 150 tokens to 78
+while in-distribution Cedar accuracy rises from 7.1% to 79.2%. On freshly generated Cedar items the
+same checkpoint goes from 131.4 tokens to 68.3, a 48% cut, with accuracy rising as well. 99.6% of the
+base model's Cedar answers are pretty-printed and 41% of that output is whitespace the grader
+canonicalises away before comparing, so those tokens bought nothing. The claim counts tokens rather
+than labels, so no label prior can reach it, and one command reproduces it.
 
-It writes almost nothing. Nine tokens per OpenFGA answer, 150 per Cedar answer, and the budget curve is flat:
-8,192, 16,384 and 32,768 give 39.3%, 39.3% and 38.9% on the heldout half with no truncation anywhere.
-Capping OpenFGA at 16 tokens still returns 39.7%. A claim of the "same accuracy for fewer tokens" kind
-therefore has no room on OpenFGA at all, and on Cedar it is bounded by the 90 tokens the answer itself
-needs against the 150 the model emits.
+**A gain on our own corpus did not travel.** The 2-epoch skewed arm gains 23.7 points in domain and
+loses 9.6 on the corpus written elsewhere, landing *below* the always-ALLOW floor there. Our training
+answers are 36.2% allow and that model's ALLOW rate outside falls to 26.7%. In distribution it still
+discriminates; out of distribution it collapses to its training majority class.
 
-It is barely above guessing on the half that matters most. The heldout half's 39.3% stands 4.7 points
-over a majority-class answer. The pooled figure is healthier at 18.6 points, and both are published.
+**Offline GRPO could not correct it:** +4.1 points in domain, +0.6 outside. Its completions were
+drawn by the already-biased model, so every sample in a group carried the same prior, and
+group-relative advantage subtracts exactly that. A bias uniform across a group is invisible to the
+only signal GRPO has.
 
-It disagrees with itself too rarely to learn from. At temperature 1.0 with eight samples per task, 57%
-of Cedar tasks and 86% of OpenFGA tasks return eight identical dense scores. GRPO standardises
-advantage within the group, so those groups carry no gradient at all and `drop_degenerate_groups`
-discards them. Screening tasks on non-zero spread is therefore a requirement of the training run, not
-an optimisation of it.
+**The data corrected it, and a controlled pair shows it.** Two runs differing in one variable, the
+label mix at 36.2% allow against 48.0%, move the external number from 59.5% to 72.8% and the ALLOW
+rate from 29.0% to 61.5%. Reducing training intensity instead — 1 epoch, half the rate, skewed labels
+— moved the external number 0.5 points while destroying the in-domain result, so over-fitting was not
+the cause.
 
-Reference policies, over all 1,000 tasks, on the shipped metric and on the dense one:
+**Why the 62.8% arm is submitted and not the 77.8% one.** Both held-out figures are leak-free by
+construction, so either is a legitimate headline. The GRPO arm is the better one and scores below a
+constant answer on a corpus someone else wrote. We hand in the checkpoint that learned the task
+rather than the one that scores best on our own split, and publish both rows so the trade is
+checkable rather than hidden. Switching the judged arm is a one-line change to the manifest.
 
-| Policy | Strict | Dense |
-|---|---|---|
-| Blind constant answer, one per family | 9.0% | 51.6% |
-| Majority class at the correct answer shape | 13.5% | 52.8% |
+### What the external corpus is, and what it is not
 
-Per family, the same two policies, strict: Cedar 0.0% and 0.0%; OpenFGA check 0.0% and 32.1%;
-OpenFGA list-objects 36.0% and 36.0%. The list-objects figure is not a quirk of our scoring: 90 of
-its 250 answer keys are the empty list, so `{"objects":[]}` is right 36% of the time.
+Measured over all 1,594 engine-labelled rows: 1,548 come from `openfga/sample-stores` and 46 from
+`cedar-examples`, and every one is `request_kind: "check"`. So the "written elsewhere" column is 97%
+an OpenFGA measurement, there is no external `list-objects` item anywhere in it, and **Cedar has no
+external yardstick at all** — which is why the generated-Cedar column exists.
 
-Published numbers on the same task: Inkling 2 Mini solves 433 of 1,000 at an 8,192-token cap, the
-only clean single-budget comparator. The dataset's own difficulty measurement puts Qwen3.8-27B at
-14.8% over the 113 Cedar tasks it covers, from eight attempts each; our 4B scores 3.3% on that same
-set under the same eight-attempt protocol, solving 6 of the 113 at least once against the 27B's 45.
-The dataset card's 842 of 1,000 is a cumulative figure from retrying capped responses at successively
-larger budgets, so it is not a point on a budget curve and is not used as one.
+It is also an order of magnitude larger per task than ours: median 7 type definitions, 38 relation
+definitions and 18 stored tuples, against 3, 4 and 4 in the shipped corpus. Conditioned relations
+(`with`) appear in 10.6% of its models and in 27.2% of its rows, and in none of ours. On its 46 Cedar
+items every arm in the table answers BLOCK 46 times out of 46, so aggregate label balancing fixed the
+OpenFGA side of the bias and left the Cedar side untouched; per-family balancing is the obvious next
+arm and is not run.
 
-Both metrics are reported for every figure we publish, and each is published beside its floor.
+### Two corrections to what an earlier version of this file claimed
+
+**Our held-out split is far less contaminated than first reported.** Measuring character-shingle
+similarity over whole prompts counted the shared instruction preamble, which is 61–62% of an OpenFGA
+prompt. Body-only, the median held-out task's nearest training task is **0.342**, not 0.73, and 9 of
+156 sit above 0.7, not 92. 61 tasks are genuinely dissimilar, and the SFT gain on those alone is
++20.8 points, so the held-out number measures learning and not only recall.
+
+**The leak-free Cedar number is the generated one.** Cedar's 610 tasks form a single connected
+component of 609, so the 79.2% probe is in-distribution, and 91.5% on the dataset's own 113 measured
+tasks is contaminated and is **not** comparable with the published Qwen3.8-27B figure of 14.8% on
+that same set. The 200 freshly generated Cedar tasks, whose median similarity to the shipped corpus
+is 0.204, carry the only leak-free Cedar measurement we have: 9.3% to 12.8% over a 6.0% majority
+floor, with the token cut holding at 48%. The gain is small and it is the honest one.
 
 ### Why the dense reward is weighted as it is
 
@@ -182,10 +211,22 @@ Cedar is reported as in-distribution evidence and nothing more.
 
 ## Limits
 
-- No model number yet. The corpus, the splits, the floors and the reward are measured; the model is not.
-- Cedar accuracy can only ever be an in-distribution diagnostic here, for the reason above. A
-  leak-free Cedar eval needs freshly composed items, which needs `@cedar-policy/cedar-wasm` on the
-  build machine to compute their answers, and that is not built yet.
+- **The general-capability check is not run.** Gauntlet step 4 is the backstop this submission leans
+  on in "What the Cedar numbers can and cannot carry", and we have not measured it ourselves, so a
+  regression in instruction following, knowledge, math or tool use outside authorization is not ruled
+  out. It is the cheapest thing left undone.
+- **The checkpoint is not published.** `finetune.checkpoint` is empty: the adapter lives on a Modal
+  volume and has not been pushed to the Hub.
+- The leak-free Cedar eval now exists but it is ours. 200 freshly composed items, answered by
+  `@cedar-policy/cedar-wasm@4.15.0` and gated by re-deriving all 610 shipped Cedar answers byte for
+  byte first, is a real measurement and still a set we built; a third party did not write it. It is
+  also Cedar-only and 200 items wide, so the 9.3% to 12.8% move is 7 tasks.
+- The corpus written elsewhere is 97% OpenFGA and entirely `check`, so it constrains neither the
+  `list-objects` family nor Cedar. Transfer and leak-free Cedar are two different measurements and
+  neither substitutes for the other.
+- Label balancing was aggregate, not per family, and the external Cedar items show what that cost:
+  every arm answers BLOCK on all 46 of them. The fix moved OpenFGA and left Cedar's deny prior intact,
+  so the headline arm is only half corrected.
 - The OpenFGA tasks are native upstream test cases from a public repository at a known revision, so
   they may sit in pretraining data. The Cedar tasks are newly composed pairings of public fixtures.
   We publish our own exact and near-duplicate overlap numbers and do not rely on the card, which
@@ -198,11 +239,10 @@ Cedar is reported as in-distribution evidence and nothing more.
 - The base checkpoint is instruction-tuned, for the reasons under "What changed and why". Numbers here
   are therefore not comparable with a run that starts from a base checkpoint and picks up its
   formatting gain as well.
-- Whether Cedar carries enough trainable signal at 4B is an open question. The
-  dataset's own measurement has a 27B failing 68 of its 113 Cedar tasks outright, and a 4B will have a
-  smaller mixed-outcome share than that, not a larger one. The screening pass against Qwen3-4B decides
-  it, and a very low share would be an argument for training on OpenFGA alone on grounds of signal
-  availability.
+- Cedar carries plenty of trainable signal in distribution — 7.1% to 79.2% on the probe — and almost
+  none of it is demonstrably transferable: 12.8% on freshly generated items. Those two numbers sit in
+  the same row of the same table and the gap between them is the honest size of what Cedar training
+  bought.
 
 ## Acknowledgment
 
