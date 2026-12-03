@@ -55,7 +55,7 @@ base_commit: "e4048dd7cbbfbc71dacf58281fa0f9063675af9f"
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
   command: "bash ft_cyber_auth/reproduce.sh"       # ONE command that reproduces your result
-  config: "ft_cyber_auth/configs/qwen3-4b-cyber-auth-lora.yaml"        # path of the configuration it uses, if any
+  config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware

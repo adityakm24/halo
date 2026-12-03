@@ -152,11 +152,22 @@ then scores the served model on the held-out split with three seeds. It installs
 standard library and this repository, and writes everything under `$HALO_FT_OUT`, outside the
 repository tree. Run it once against the base model and once against the checkpoint.
 
-Training, after the dataset is built:
+Training the submitted checkpoint, after the dataset is built. This is Halo's own SFT script on
+Halo's published image, single GPU, LoRA:
 
 ```bash
-torchrun --nproc_per_node=1 ft_cyber_auth/train.py ft_cyber_auth/configs/qwen3-4b-cyber-auth-lora.yaml
+python scripts/training/sft.py ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-balanced.yaml
 ```
+
+`ft_cyber_auth/train.py` is a launcher wrapper for environmental GRPO: it imports
+`ft_cyber_auth.environment`, which registers a `cyber_authorization` environment against
+`halo.environments.registry`, and then calls Halo's `scripts/training/grpo/environmental`. It is in
+the repository and **it has never been run**. Environmental and online GRPO both need a separate
+vLLM server container, which the judges' single-command rerun does not have, so the environment is
+written and unexercised; `ft_cyber_auth/configs/qwen3-4b-cyber-auth-lora.yaml` is its config and is
+not the submitted recipe. The measurement harness does not touch Halo either: `score.py` posts to an
+OpenAI-compatible endpoint and grades with the bundle's own `grading.py`, importing nothing from
+`halo/`. What runs on Halo is the training.
 
 ## The splits, and the one thing that cannot be split
 
