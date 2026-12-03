@@ -422,7 +422,9 @@ def _run_job(job: dict, out: Path, watched: Path, served: str) -> dict:
     cpu=8.0,
     memory=32768,
     volumes={"/cache": cache, "/results": archive},
-    timeout=4 * 60 * 60,
+    # 45 minutes, not hours: the longest real pass was about 3. A cap sized for a runaway is a
+    # cap that spends the whole budget on one.
+    timeout=45 * 60,
 )
 def measure(jobs: list[dict], run_id: str, model: str, gpu: str, slot: str = STATUS_KEY, adapter: str = "") -> dict:
     out = Path("/cache/run" if slot == STATUS_KEY else f"/cache/run-{slot}")

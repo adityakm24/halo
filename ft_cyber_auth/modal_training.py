@@ -102,7 +102,7 @@ def check() -> dict:
     return found
 
 
-@app.function(image=image, gpu=GPU, timeout=60 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
+@app.function(image=image, gpu=GPU, timeout=30 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
 def merge(adapter: str, output: str = MERGED) -> dict:
     """Folds a LoRA adapter into its base, so the next stage trains from the policy that sampled."""
     log = Path(f"/cache/logs/merge-{time.strftime('%Y%m%d-%H%M%S')}.log")
@@ -126,7 +126,8 @@ def merge(adapter: str, output: str = MERGED) -> dict:
     return {"output": output, "files": sorted(p.name for p in produced.glob("*"))[:20], "tail": tail[-800:]}
 
 
-@app.function(image=image, gpu=GPU, timeout=4 * 60 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
+# 45 minutes: the real arms took 188 and 230 seconds, so this is 11x headroom and still bounded.
+@app.function(image=image, gpu=GPU, timeout=45 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
 def train(stage: str, overrides: list[str]) -> dict:
     """Runs one training stage and returns what it wrote, with the tail of its log on failure."""
     script, config = STAGES[stage]
