@@ -106,6 +106,17 @@ PHASES = {
     "screen": SCREEN_JOBS,
     "trained": [*BASE_JOBS, *CALIBRATION_JOBS],
     "transfer": TRANSFER_JOBS,
+    # A Cedar eval composed from scratch and labelled by the engine, so Cedar finally
+    # has a held-out number: its tasks share no component with anything we trained on.
+    "synthetic": [
+        {
+            "name": "synthetic-matched",
+            "split": "synthetic_eval",
+            "dataset": "/cache/synthetic/matched",
+            "max_tokens": 8192,
+            "seeds": 3,
+        },
+    ],
     "calibration": CALIBRATION_JOBS,
     "all": [*BASE_JOBS, *SPREAD_JOBS],
 }
@@ -352,7 +363,7 @@ def _run_job(job: dict, out: Path, watched: Path, served: str) -> dict:
     source = (
         ["--data", TRANSFER_DATA]
         if job.get("scorer") == "transfer"
-        else ["--dataset", str(out / "data"), "--split", job["split"]]
+        else ["--dataset", job.get("dataset", str(out / "data")), "--split", job["split"]]
     )
     command = [
         "python",
