@@ -3,7 +3,7 @@
 #
 # Runs the full two-stage Halo 1.3.0 pipeline (Stage 1 LoRA SFT -> PEFT merge -> Stage 2
 # KL-anchored Offline GRPO -> final merge) with zero Modal /cache hardcoding.
-# Writes all intermediate files under $HALO_FT_OUT (default: /tmp/ft_cyber_auth_retrain).
+# Halo does not accept --dataset as a CLI override, so this renders temp YAMLs under $OUT.
 #
 #   bash ft_cyber_auth/retrain.sh
 
@@ -15,15 +15,22 @@ GRPO_CONFIG="${HALO_GRPO_CONFIG:-ft_cyber_auth/configs/qwen3-4b-cyber-auth-offli
 SFT_DATASET_URL="${HALO_SFT_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/sft_balanced_v7.jsonl}"
 GRPO_DATASET_URL="${HALO_GRPO_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/offline_grpo_v6.jsonl}"
 
-mkdir -p "$OUT/data" "$OUT/checkpoints" "$OUT/models"
+mkdir -p "$OUT/data" "$OUT/configs" "$OUT/checkpoints" "$OUT/models"
 
 [ -f "$OUT/data/sft.jsonl" ] || curl -fsSL -o "$OUT/data/sft.jsonl" "$SFT_DATASET_URL"
 [ -f "$OUT/data/offline_grpo.jsonl" ] || curl -fsSL -o "$OUT/data/offline_grpo.jsonl" "$GRPO_DATASET_URL"
 
-python scripts/training/sft.py "$SFT_CONFIG" \
-    --dataset "[\"$OUT/data/sft.jsonl\"]" \
-    --output_dir "$OUT/checkpoints/sft" \
-    --report_to none
+python - "$SFT_CONFIG" "$OUT/configs/sft.yaml" "$OUT/data/sft.jsonl" "$OUT/checkpoints/sft" <<'PY'
+import sys, yaml
+src, dst, data_path, out_dir = sys.argv[1:]
+cfg = yaml.safe_load(open(src))
+cfg["dataset"] = [data_path]
+cfg["output_dir"] = out_dir
+cfg["report_to"] = "none"
+yaml.safe_dump(cfg, open(dst, "w"), sort_keys=False)
+PY
+
+python scripts/training/sft.py "$OUT/configs/sft.yaml"
 
 SFT_CKPT="$(ls -d "$OUT/checkpoints/sft"/checkpoint-* | sort -V | tail -n 1)"
 
@@ -31,11 +38,18 @@ python scripts/after_training/merge_peft_adapters.py \
     --adapter_dir "$SFT_CKPT" \
     --output_dir "$OUT/models/sft-merged"
 
-python scripts/training/grpo/offline.py "$GRPO_CONFIG" \
-    --model_name_or_path "$OUT/models/sft-merged" \
-    --dataset "[\"$OUT/data/offline_grpo.jsonl\"]" \
-    --output_dir "$OUT/checkpoints/offline-grpo" \
-    --report_to none
+python - "$GRPO_CONFIG" "$OUT/configs/grpo.yaml" "$OUT/models/sft-merged" "$OUT/data/offline_grpo.jsonl" "$OUT/checkpoints/offline-grpo" <<'PY'
+import sys, yaml
+src, dst, model_path, data_path, out_dir = sys.argv[1:]
+cfg = yaml.safe_load(open(src))
+cfg["model_name_or_path"] = model_path
+cfg["dataset"] = [data_path]
+cfg["output_dir"] = out_dir
+cfg["report_to"] = "none"
+yaml.safe_dump(cfg, open(dst, "w"), sort_keys=False)
+PY
+
+python scripts/training/grpo/offline.py "$OUT/configs/grpo.yaml"
 
 GRPO_CKPT="$(ls -d "$OUT/checkpoints/offline-grpo"/checkpoint-* | sort -V | tail -n 1)"
 

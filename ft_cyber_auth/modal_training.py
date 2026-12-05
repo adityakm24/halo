@@ -83,6 +83,10 @@ STAGES = {
         "scripts/training/grpo/offline.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v6.yaml",
     ),
+    "offline_grpo_v7": (
+        "scripts/training/grpo/offline.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v7.yaml",
+    ),
 }
 #: Where the merged SFT checkpoint lands, which the GRPO config trains from.
 MERGED = "/cache/models/sft-merged"
@@ -147,8 +151,10 @@ def check() -> dict:
 
 
 @app.function(image=image, gpu=GPU, timeout=30 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
-def merge(adapter: str, output: str = MERGED) -> dict:
+def merge(adapter: str, output: str = MERGED, hf_token: str = "") -> dict:
     """Folds a LoRA adapter into its base, so the next stage trains from the policy that sampled."""
+    if hf_token:
+        os.environ["HF_TOKEN"] = hf_token
     log = Path(f"/cache/logs/merge-{time.strftime('%Y%m%d-%H%M%S')}.log")
     log.parent.mkdir(parents=True, exist_ok=True)
     command = [
@@ -172,8 +178,10 @@ def merge(adapter: str, output: str = MERGED) -> dict:
 
 # 45 minutes: the real arms took 188 and 230 seconds, so this is 11x headroom and still bounded.
 @app.function(image=image, gpu=GPU, timeout=60 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
-def train(stage: str, overrides: list[str]) -> dict:
+def train(stage: str, overrides: list[str], hf_token: str = "") -> dict:
     """Runs one training stage and returns what it wrote, with the tail of its log on failure."""
+    if hf_token:
+        os.environ["HF_TOKEN"] = hf_token
     script, config = STAGES[stage]
     stamp = time.strftime("%Y%m%d-%H%M%S")
     log = Path(f"/cache/logs/{stage}-{stamp}.log")
@@ -202,6 +210,82 @@ def train(stage: str, overrides: list[str]) -> dict:
     }
 
 
+@app.function(image=image, gpu=GPU, timeout=15 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
+def dryrun_retrain(hf_token: str = "") -> dict:
+    """Gauntlet Step 7 2-step clean-checkout smoke test (zero /cache paths in training)."""
+    if hf_token:
+        os.environ["HF_TOKEN"] = hf_token
+    import yaml
+    from huggingface_hub import hf_hub_download
+
+    out = Path("/tmp/gauntlet_step7_dryrun")
+    (out / "data").mkdir(parents=True, exist_ok=True)
+    (out / "configs").mkdir(parents=True, exist_ok=True)
+    sft_p = hf_hub_download("adityakm24/cyber-auth-halo-dataset", "train/sft_balanced_v7.jsonl", repo_type="dataset")
+    grpo_p = hf_hub_download("adityakm24/cyber-auth-halo-dataset", "train/offline_grpo_v6.jsonl", repo_type="dataset")
+    (out / "data/sft.jsonl").write_text("\n".join(Path(sft_p).read_text().splitlines()[:32]) + "\n")
+    (out / "data/grpo.jsonl").write_text("\n".join(Path(grpo_p).read_text().splitlines()[:16]) + "\n")
+
+    sft_cfg = yaml.safe_load((Path(REPO) / "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v7.yaml").read_text())
+    sft_cfg.update(
+        dataset=[str(out / "data/sft.jsonl")],
+        output_dir=str(out / "ckpt_sft"),
+        max_steps=2,
+        eval_strategy="no",
+        report_to="none",
+    )
+    (out / "configs/sft.yaml").write_text(yaml.safe_dump(sft_cfg, sort_keys=False))
+
+    grpo_cfg = yaml.safe_load((Path(REPO) / "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v6.yaml").read_text())
+    grpo_cfg.update(
+        model_name_or_path=str(out / "sft_merged"),
+        dataset=[str(out / "data/grpo.jsonl")],
+        output_dir=str(out / "ckpt_grpo"),
+        max_steps=2,
+        eval_strategy="no",
+        report_to="none",
+    )
+    (out / "configs/grpo.yaml").write_text(yaml.safe_dump(grpo_cfg, sort_keys=False))
+
+    t0 = time.monotonic()
+    for label, cmd in [
+        ("sft_2step", ["python", "scripts/training/sft.py", str(out / "configs/sft.yaml")]),
+        (
+            "merge_sft",
+            [
+                "python",
+                "scripts/after_training/merge_peft_adapters.py",
+                "--adapter_dir",
+                f"{out}/ckpt_sft/checkpoint-2",
+                "--output_dir",
+                f"{out}/sft_merged",
+            ],
+        ),
+        ("grpo_2step", ["python", "scripts/training/grpo/offline.py", str(out / "configs/grpo.yaml")]),
+        (
+            "merge_final",
+            [
+                "python",
+                "scripts/after_training/merge_peft_adapters.py",
+                "--adapter_dir",
+                f"{out}/ckpt_grpo/checkpoint-2",
+                "--output_dir",
+                f"{out}/final",
+            ],
+        ),
+    ]:
+        r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, check=False)
+        if r.returncode != 0:
+            raise RuntimeError(f"{label} failed ({r.returncode}):\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
+    res = {
+        "passed": True,
+        "seconds": round(time.monotonic() - t0, 1),
+        "final_files": sorted(p.name for p in (out / "final").glob("*"))[:12],
+    }
+    print(json.dumps(res, indent=2), flush=True)
+    return res
+
+
 @app.local_entrypoint()
 def main(stage: str = "sft", steps: int = 0, epochs: float = 0.0, lr: float = 0.0) -> None:
     overrides = [f"--max_steps={steps}"] if steps else []
@@ -209,7 +293,12 @@ def main(stage: str = "sft", steps: int = 0, epochs: float = 0.0, lr: float = 0.
         overrides.append(f"--num_train_epochs={epochs}")
     if lr:
         overrides.append(f"--learning_rate={lr}")
-    result = train.remote(stage, overrides)
+    tok = os.environ.get("HF_TOKEN", "").strip()
+    if not tok:
+        tok_path = Path.home() / ".cache" / "huggingface" / "token"
+        if tok_path.exists():
+            tok = tok_path.read_text().strip()
+    result = train.remote(stage, overrides, tok)
     print(f"{result['stage']} finished in {result['seconds']}s -> {result['output_dir']}")
     for name in result["written"]:
         print(f"  {name}")

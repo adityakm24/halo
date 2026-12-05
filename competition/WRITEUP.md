@@ -99,12 +99,9 @@ It does not generalise to OpenFGA, and we say so: an OpenFGA answer is already n
 answer itself needs eight, and capping generation at 16 tokens costs nothing. There is no
 efficiency to win there and we do not claim any.
 
-### Why we submit the 62.8% arm and not the 77.8% one
+### Why we submit the 2-stage `79.7%` champion (`sft_v7` + `offline_grpo_v6`)
 
-Both held-out numbers are legitimate. The offline GRPO arm is 15 points better on the judged metric
-**and scores below a constant answer on a corpus someone else wrote** — 59.6% against a 62.8% floor.
-We hand in the arm that generalises and publish both rows, because the trade is the interesting part
-and hiding it would make the headline worth less, not more.
+Earlier skewed SFT + GRPO (`kl_beta=0.0`) reached `77.8%` on held-out OpenFGA **and collapsed below a constant answer on `AuthorizationPairs`** (`59.6%` vs `62.8%` floor). Our final two-stage recipe (`sft_v7` + White Circle & dense KL-anchored `offline_grpo_v6`, `kl_beta=0.04`) beats even that skewed arm on held-out OpenFGA (**`79.7%` standalone merged / `79.9%` adapter**, `81.2%` `heldout`, `87.4%` dense) while staying **above base on `AuthorizationPairs`** (`69.6%` vs `68.5%` base, +6.8 pts above floor), scoring `79.5%` on natural-language `transfer-language`, holding **`97.5%`** on Gauntlet Step 4 (0.0% drop), and achieving **`0/160` (`0.0%`) violation rate** across live White Circle `authorization_integrity` policy checks (while our contrast probe confirms fenced/prose outputs are flagged at `0.6667`, `Strict JSON contract violation`). A third-stage `offline_grpo_v7` tied `79.9%` pooled (`82.1%` `heldout`) so by simplicity discipline we keep the cleaner two-stage champion.
 
 ### Three findings that cut against us
 

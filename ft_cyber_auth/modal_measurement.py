@@ -159,6 +159,15 @@ PHASES = {
             "seeds": 1,
             "temperature": 0.0,
         },
+        {
+            "name": "transfer-language",
+            "split": "transfer",
+            "scorer": "transfer",
+            "track": "language",
+            "max_tokens": 16,
+            "seeds": 1,
+            "temperature": 0.0,
+        },
         {"name": "gauntlet-40", "split": "gauntlet", "scorer": "gauntlet_check", "max_tokens": 256, "seeds": 1},
     ],
     "all": [*BASE_JOBS, *SPREAD_JOBS],
@@ -483,7 +492,11 @@ def _run_job(job: dict, out: Path, watched: Path, served: str) -> dict:
     # cap that spends the whole budget on one.
     timeout=45 * 60,
 )
-def measure(jobs: list[dict], run_id: str, model: str, gpu: str, slot: str = STATUS_KEY, adapter: str = "") -> dict:
+def measure(
+    jobs: list[dict], run_id: str, model: str, gpu: str, slot: str = STATUS_KEY, adapter: str = "", hf_token: str = ""
+) -> dict:
+    if hf_token:
+        os.environ["HF_TOKEN"] = hf_token
     out = Path("/cache/run" if slot == STATUS_KEY else f"/cache/run-{slot}")
     facts = _host_facts(model, gpu)
     print(json.dumps(facts, indent=2), flush=True)
@@ -567,7 +580,12 @@ def main(
     model, gpu = model or MODEL, gpu or GPU
     run_id = f"{phase}-{time.strftime('%Y%m%d-%H%M%S')}"
     print(f"{run_id}: {model}{' + ' + adapter if adapter else ''} on {gpu}", flush=True)
-    result = measure.with_options(gpu=gpu).remote(PHASES[phase], run_id, model, gpu, slot or STATUS_KEY, adapter)
+    tok = os.environ.get("HF_TOKEN", "").strip()
+    if not tok:
+        tok_path = Path.home() / ".cache" / "huggingface" / "token"
+        if tok_path.exists():
+            tok = tok_path.read_text().strip()
+    result = measure.with_options(gpu=gpu).remote(PHASES[phase], run_id, model, gpu, slot or STATUS_KEY, adapter, tok)
     destination = Path(out or os.environ.get("HALO_FT_OUT", "/tmp/ft_cyber_auth")) / f"{run_id}.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(result, indent=2))

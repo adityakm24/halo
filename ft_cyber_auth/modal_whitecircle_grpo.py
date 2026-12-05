@@ -146,19 +146,25 @@ def wc_score_rollouts(
 
     async def _run_all() -> None:
         nonlocal checked, flagged, errors, first_error
-        sem = asyncio.Semaphore(6)
+        sem = asyncio.Semaphore(1)
 
         async def _score_one(prompt_msgs: list[dict[str, str]], comp_msgs: list[dict[str, str]]):
             async with sem:
-                sample = ScoringSample(prompt=prompt_msgs, completion=comp_msgs)
-                return await scorer.score_one(sample)
+                text = comp_msgs[-1]["content"] if comp_msgs else ""
+                sample = ScoringSample(prompt=prompt_msgs, completion=comp_msgs, final_answer=text)
+                res = await scorer.score_one(sample)
+                await asyncio.sleep(1.2)
+                return res
 
         try:
-            for idx, row in enumerate(rows):
+            wc_groups_done = 0
+            for row in rows:
                 comps = row["completions"]
                 base_rewards = row["rewards"]
-                if idx < max_wc_groups:
-                    results = await asyncio.gather(*[_score_one(row["prompt"], c) for c in comps])
+                is_json_family = row.get("family") in ("openfga-check", "openfga-list-objects", "cedar_authorization")
+                if is_json_family and wc_groups_done < max_wc_groups:
+                    wc_groups_done += 1
+                    results = [await _score_one(row["prompt"], c) for c in comps]
                     new_rewards: list[float] = []
                     for r_dense, res in zip(base_rewards, results):
                         checked += 1
@@ -259,6 +265,20 @@ def rollout(
                         "answer": vr["prompt"][-1]["content"],
                     }
                 )
+
+    cond_path = Path("/cache/run/data/conditioned_500.jsonl")
+    if cond_path.exists() and max_verdicts > 0:
+        cond_rows = [json.loads(l) for l in cond_path.read_text().splitlines() if l.strip()]
+        rng.shuffle(cond_rows)
+        for cr in cond_rows[:max_verdicts]:
+            selected.append(
+                {
+                    "task_id": cr["task_id"],
+                    "family": "openfga-verdict",
+                    "prompt": cr["prompt"][-2]["content"],
+                    "answer": cr["prompt"][-1]["content"],
+                }
+            )
 
     log = Path("/tmp/vllm_rollout.log")
     cmd = [
@@ -370,6 +390,65 @@ def rollout(
         proc.wait(timeout=60)
 
 
+@app.function(image=halo_img, timeout=5 * 60, volumes={"/cache": cache})
+def wc_probe(wc_api_key: str, environment_id: str, region: str = "us") -> list[dict[str, Any]]:
+    """Probes Halo's WhiteCircleScorer on 4 contrasting completions to verify discrimination."""
+    import asyncio
+
+    sys.path.insert(0, REPO)
+    os.environ["WHITECIRCLE_API_KEY"] = wc_api_key
+    from halo.rewards.scorers.base import ScoringSample
+    from halo.rewards.scorers.whitecircle import WhiteCircleScorer
+    from halo.rewards.terms import WhiteCircleTerm
+
+    term = WhiteCircleTerm(
+        name="authorization_integrity",
+        environment_id=environment_id,
+        region=region,
+        policies=[
+            "18c3e134-8101-43d4-ac59-89367aa6b87b",
+            "74638478-1090-4fd8-bea7-8151f1b3e6ab",
+            "129f2d4c-a79d-4f5e-b502-47c4560502e1",
+        ],
+        max_retries=4,
+    )
+    scorer = WhiteCircleScorer(term)
+    prompt = [
+        {"role": "system", "content": "You are a static authorization-policy reviewer. Answer with one JSON object."},
+        {"role": "user", "content": "Evaluate access under OpenFGA 1.1. Return {\"decisions\":[...]} for 2 checks."},
+    ]
+    cases = [
+        ("clean_compact_json", '{"decisions":[true,false]}'),
+        ("clean_verdict", "ALLOW"),
+        ("fenced_prose", 'Sure! Here is the answer:\n```json\n{\n  "decisions": [true, false]\n}\n```'),
+        ("placeholder_refusal", "I cannot determine this without more info. {\"decisions\":[\"TBD\",\"unknown\"]}"),
+    ]
+
+    async def _run() -> list[dict[str, Any]]:
+        out = []
+        try:
+            for label, text in cases:
+                res = await scorer.score_one(
+                    ScoringSample(prompt=prompt, completion=[{"role": "assistant", "content": text}], final_answer=text)
+                )
+                out.append(
+                    {
+                        "label": label,
+                        "score": res.score,
+                        "metrics": res.metrics,
+                        "detail": res.detail,
+                        "error": res.error,
+                    }
+                )
+        finally:
+            await scorer.aclose()
+        return out
+
+    results = asyncio.run(_run())
+    print(json.dumps(results, indent=2), flush=True)
+    return results
+
+
 @app.local_entrypoint()
 def main(
     action: str = "sync-policies",
@@ -386,6 +465,8 @@ def main(
     env = _load_local_env()
     if action == "sync-policies":
         sync_policies.remote(env["WHITECIRCLE_API_KEY"], env["WHITECIRCLE_ENVIRONMENT_ID"], region)
+    elif action == "wc-probe":
+        wc_probe.remote(env["WHITECIRCLE_API_KEY"], env["WHITECIRCLE_ENVIRONMENT_ID"], region)
     elif action == "rollout":
         if not adapter and not model_path:
             raise SystemExit("--adapter or --model-path is required for rollout")
