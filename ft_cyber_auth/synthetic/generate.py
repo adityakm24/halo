@@ -26,7 +26,7 @@ from typing import Any
 from ft_cyber_auth.reward import canonical, degenerate_answer, majority_answer, score_answer
 from ft_cyber_auth.synthetic import audit
 from ft_cyber_auth.synthetic.cedar.composer import Draw, compose
-from ft_cyber_auth.synthetic.domains import DOMAINS, Domain
+from ft_cyber_auth.synthetic.domains import DOMAINS, Domain, load_all_domains
 from ft_cyber_auth.splits import CEDAR_FAMILY
 from ft_cyber_auth.synthetic.gate import require_pass
 from ft_cyber_auth.synthetic.cedar.oracle import CedarOracle, OracleError, resolve_cedar_wasm
@@ -44,7 +44,7 @@ def resolve_domains(names: str | None) -> tuple[Domain, ...] | None:
     if not names:
         return None
     wanted = [name.strip() for name in names.split(",") if name.strip()]
-    known = {domain.name: domain for domain in DOMAINS}
+    known = {domain.name: domain for domain in load_all_domains()}
     missing = sorted(set(wanted) - set(known))
     if missing:
         raise ValueError(f"no domain named {missing}; the domains are {sorted(known)}")

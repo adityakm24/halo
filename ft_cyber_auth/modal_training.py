@@ -87,6 +87,14 @@ STAGES = {
         "scripts/training/grpo/offline.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v7.yaml",
     ),
+    "sft_v8": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v8.yaml",
+    ),
+    "offline_grpo_v8": (
+        "scripts/training/grpo/offline.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v8.yaml",
+    ),
 }
 #: Where the merged SFT checkpoint lands, which the GRPO config trains from.
 MERGED = "/cache/models/sft-merged"
