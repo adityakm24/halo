@@ -11,9 +11,9 @@ set -eu
 
 OUT="${HALO_FT_OUT:-${TMPDIR:-/tmp}/ft_cyber_auth_retrain}"
 SFT_CONFIG="${HALO_SFT_CONFIG:-ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v9.yaml}"
-GRPO_CONFIG="${HALO_GRPO_CONFIG:-ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v9.yaml}"
+GRPO_CONFIG="${HALO_GRPO_CONFIG:-ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v10.yaml}"
 SFT_DATASET_URL="${HALO_SFT_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/sft_balanced_v9.jsonl}"
-GRPO_DATASET_URL="${HALO_GRPO_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/offline_grpo_v9.jsonl}"
+GRPO_DATASET_URL="${HALO_GRPO_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/offline_grpo_v10.jsonl}"
 
 mkdir -p "$OUT/data" "$OUT/configs" "$OUT/checkpoints" "$OUT/models"
 
