@@ -15,8 +15,8 @@
 `Qwen/Qwen3-4B-Instruct-2507` is post-trained with Halo 1.3.0 on authorization-policy review (`OpenFGA` and `Cedar`), starting from `harness-hub/UltraTerminal` (`cyber` split: 610 Cedar and 390 OpenFGA tasks). All code lives in `ft_cyber_auth/`; nothing in `halo/` changes.
 
 The submitted checkpoint is produced by a clean two-stage Halo pipeline (`bash ft_cyber_auth/retrain.sh`):
-1. **Stage 1 (`sft_v7`, `scripts/training/sft.py`):** System-prompt-aligned per-family balanced LoRA SFT over 4,995 leak-free tasks combining the shipped training split (30% empty `openfga-list-objects`, strict 50% Cedar allow), 1,900+ engine-verified synthetic OpenFGA tasks across 18 enterprise domains (6 built-in + 12 OpenRouter-generated, 100% labelled by pinned `openfga/openfga:v1.23.0`), 500 short 1–4 check OpenFGA subtasks, 1,000 exact DSL-to-JSON OpenFGA single-check verdicts, 500 engine-verified `with`-conditioned OpenFGA tasks, and 300 shipped-train Cedar verdicts.
-2. **Stage 2 (`offline_grpo_v6`, `scripts/training/grpo/offline.py`, `kl_beta=0.04`):** KL-anchored Offline GRPO over 253 non-degenerate 8-sample rollout groups scored by our dense per-request reward (`ft_cyber_auth/reward.py`) blended with Halo's official `WhiteCircleScorer` across 3 synced `authorization_integrity` policies (640 live policy checks, 0 errors).
+1. **Stage 1 (`sft_v9`, `scripts/training/sft.py`, `lora_r=128, lora_alpha=256`):** System-prompt-aligned per-family balanced LoRA SFT over 7,795 leak-free tasks combining the shipped training split (30% empty `openfga-list-objects`, strict 50% Cedar allow), 3,100+ engine-verified synthetic OpenFGA tasks across 18 enterprise domains (including 1,200 wildcard-enabled `user:*` check + list-objects tasks, 100% labelled by pinned `openfga/openfga:v1.23.0`), 450 domain-disjoint synthetic Cedar tasks across 12 OpenRouter domains (`@cedar-policy/cedar-wasm@4.15.0`, 610/610 gate passed), 1,600 exact DSL-to-JSON OpenFGA verdicts, 800 `with`-conditioned OpenFGA tasks, and 550 Cedar verdicts.
+2. **Stage 2 (`offline_grpo_v9`, `scripts/training/grpo/offline.py`, `lora_r=64, kl_beta=0.03`):** KL-anchored Offline GRPO over 182 high-signal non-degenerate rollout groups scored by our dense per-request reward (`ft_cyber_auth/reward.py`) blended with Halo's official `WhiteCircleScorer` across 3 synced `authorization_integrity` policies (160 live paced policy checks, 0 errors, 0.0% violation rate).
 
 ## Result
 
@@ -28,13 +28,15 @@ Strict canonical-JSON exact match (unmodified upstream `grading.py`), 3 seeds, t
 | Prior submitted (`offline_grpo_v2`) | 64.3% | 60.7% | 68.0% | 70.5% (78t) | 11.5% (69t) | 72.0%* | 95.0% |
 | `sft_v6` + `offline_grpo_v5` (merged) | 75.4% | 76.1% | 74.8% | 80.3% (78t) | 12.5% (68t) | **74.7%** | 97.5% |
 | Stage 1 (`sft_v7`) | 76.1% | 79.9% | 72.2% | 78.1% (78t) | 13.3% (67t) | 71.8% | 97.5% |
-| **Stage 2 (`offline_grpo_v6`, `kl=0.04`) — submitted (standalone merged)** | **79.7%** *(79.9% adpt)* | **81.2%** | **78.2%** | **82.0% (78t)** | **13.8% (67t)** | **69.6%** | **97.5%** |
+| Prior `offline_grpo_v6` (merged) | 79.7% | 81.2% | 78.2% | 82.0% (78t) | 13.8% (67t) | 69.6% | 97.5% |
+| Stage 1 (`sft_v9`, `r=128`, merged) | 81.2% | 84.6% | 77.8% | 88.0% (78t) | 50.3% (69t) | 69.8% | 97.5% |
+| **Stage 2 (`offline_grpo_v9`, `kl=0.03`) — submitted (merged)** | **84.4%** | **88.9%** | **79.9%** | **88.0% (78t)** | **51.0% (69t)** | **69.6%** | **97.5%** |
 | Floor (constant / majority) | 31.4% | — | — | 0.0% | 6.0% | 62.8% | — |
 
 *\*Prior `offline_grpo_v2` ran before fixing a `transfer.py` bug where the 46 Cedar rows received an empty body.*
 
-- **Held-out OpenFGA:** `49.6% -> 79.7%` standalone merged (`+30.1 pts`, `+60.8%` relative; `79.9%` adapter; dense `61.5% -> 87.4%`). `heldout` rises `39.7% -> 81.2%` (>2x base).
-- **Cedar token efficiency:** `150.8 -> 78.2` tokens in distribution (`-48%`, accuracy `6.6% -> 82.0%`) and `131.0 -> 67.4` tokens unseen (`-49%`, accuracy `8.5% -> 13.8%`; our disjoint-Cedar `v8` ablation lifts unseen Cedar to `46.0%` strict / `82.8%` dense).
+- **Held-out OpenFGA:** `49.6% -> 84.4%` standalone merged (`+34.8 pts`, `+70.3%` relative; dense `61.5% -> 90.2%`). `heldout` rises `39.7% -> 88.9%` (`2.24×` base; `openfga-list-objects` hits `93.3%`).
+- **Cedar accuracy & token efficiency:** `150.8 -> 78.0` tokens in distribution (`-48%`, accuracy `6.6% -> 88.0%`) and `131.0 -> 69.0` tokens unseen (`-47%`, domain-disjoint accuracy rises **6.0×** from `8.5% -> 51.0%` strict / `84.8%` dense).
 - **General capability:** `97.5% -> 97.5%` (0.0% regression; 100% on general knowledge, math, and tool use).
 
 ## How to reproduce

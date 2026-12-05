@@ -49,6 +49,7 @@ class Draw:
     definitions: tuple[int, int] = (4, 57)
     stored_tuples: tuple[int, int] = (2, 25)
     checks: tuple[int, int] = (3, 10)
+    wildcard_share: float = 0.0
 
     def validate(self) -> None:
         """Raises when a bound is inverted or below what a task needs."""
@@ -92,7 +93,7 @@ def compose(
     chosen = domain or rng.choice(domains)
     target = _skewed(rng, *draw.definitions)
     layout = _draw_layout(chosen, rng, draw, target)
-    model, assignable, parents = _build_model(chosen, layout, rng, target)
+    model, assignable, parents = _build_model(chosen, layout, rng, target, wildcard_share=draw.wildcard_share)
     objects = _draw_objects(chosen, layout, rng, multi_object=(family == LIST_OBJECTS_FAMILY))
     tuples, granted = _build_tuples(layout, assignable, parents, objects, rng, draw)
     depth = len(layout.chain) - 1 + (1 if layout.leaves else 0)
@@ -156,7 +157,7 @@ def _draw_layout(domain: Domain, rng: random.Random, draw: Draw, target: int) ->
 
 
 def _build_model(
-    domain: Domain, layout: _Layout, rng: random.Random, target: int
+    domain: Domain, layout: _Layout, rng: random.Random, target: int, *, wildcard_share: float = 0.0
 ) -> tuple[Model, dict[str, list[tuple[str, tuple[Restriction, ...]]]], dict[str, str]]:
     """The model, which relations a tuple may be written against, and each type's parent.
 
@@ -193,6 +194,7 @@ def _build_model(
             capabilities,
             rng,
             remaining,
+            wildcard_share=wildcard_share,
         )
         declared[name] = roles
         types.append(TypeDef(name, tuple(relations)))
@@ -242,6 +244,8 @@ def _build_relations(
     capabilities: list[str],
     rng: random.Random,
     remaining: int,
+    *,
+    wildcard_share: float = 0.0,
 ) -> tuple[list[tuple[str, Userset]], list[tuple[str, tuple[Restriction, ...]]], list[str]]:
     """One type's relations, which a tuple may be written against, and the roles it declares.
 
@@ -271,12 +275,17 @@ def _build_relations(
         # Inherited where there is a parent to inherit from: `[user, team#member] or role
         # from parent` is the construct a 2-type, 4-tuple task cannot express at all. One
         # role always inherits, so traversal is not left to chance.
+        role_direct = (
+            (Restriction(SUBJECT_TYPE), Restriction(SUBJECT_TYPE, wildcard=True), *group_restrictions)
+            if wildcard_share > 0.0 and rng.random() < wildcard_share
+            else direct
+        )
         if parent is not None and role in parent_roles and (position == inherits or rng.random() < 0.7):
-            userset: Userset = Union((Direct(direct), Traverse(role, parent)))
+            userset: Userset = Union((Direct(role_direct), Traverse(role, parent)))
         else:
-            userset = Direct(direct)
+            userset = Direct(role_direct)
         relations.append((role, userset))
-        grantable.append((role, direct))
+        grantable.append((role, role_direct))
 
     blocker: str | None = None
     if len(relations) < remaining and rng.random() < 0.55:
@@ -362,7 +371,9 @@ def _build_tuples(
                 continue
             for obj in objects[name]:
                 for entry in restrictions:
-                    if entry.type == SUBJECT_TYPE and not entry.relation:
+                    if entry.type == SUBJECT_TYPE and entry.wildcard:
+                        subject = f"{SUBJECT_TYPE}:*"
+                    elif entry.type == SUBJECT_TYPE and not entry.relation:
                         subject = f"{SUBJECT_TYPE}:{rng.choice(objects[SUBJECT_TYPE])}"
                     elif entry.relation and entry.type in objects:
                         subject = f"{entry.type}:{objects[entry.type][0]}#{entry.relation}"
@@ -384,7 +395,10 @@ def _build_tuples(
     for obj, relation, subject in stored:
         if relation == GROUP_RELATION:
             continue
-        if subject.startswith(f"{SUBJECT_TYPE}:"):
+        if subject == f"{SUBJECT_TYPE}:*":
+            for u in objects[SUBJECT_TYPE]:
+                granted.append((obj, relation, f"{SUBJECT_TYPE}:{u}"))
+        elif subject.startswith(f"{SUBJECT_TYPE}:"):
             granted.append((obj, relation, subject))
         elif subject.endswith(f"#{GROUP_RELATION}"):
             for member in members.get(subject.rsplit("#", 1)[0], []):

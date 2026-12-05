@@ -142,7 +142,13 @@ def gate(limit: int = 0) -> dict:
 
 
 @app.function(image=image, volumes={"/data": data}, cpu=4.0, memory=8192, timeout=7200)
-def generate(count: int = 800, seed: int = 0) -> dict:
+def generate(
+    count: int = 800,
+    seed: int = 0,
+    family_mode: str = "check",
+    list_objects_share: float = 0.45,
+    wildcard_share: float = 0.0,
+) -> dict:
     """Gates against the shipped keys, then composes and labels a training set.
 
     The gate runs first and in the same container: a generated label is only worth
@@ -150,6 +156,7 @@ def generate(count: int = 800, seed: int = 0) -> dict:
     refuses rather than writing data nothing has checked.
     """
     sys.path.insert(0, PACKAGE_PARENT)
+    from ft_cyber_auth.synthetic.domains import load_all_domains
     from ft_cyber_auth.synthetic.openfga.composer import Draw
     from ft_cyber_auth.synthetic.openfga.generate import build, write_dataset
     from ft_cyber_auth.synthetic.openfga.oracle import OpenFgaError, OpenFgaOracle
@@ -172,7 +179,11 @@ def generate(count: int = 800, seed: int = 0) -> dict:
                 shipped_prompts=[row["prompt"] for row in rows],
                 count=count,
                 seed=seed,
-                draw=Draw(),
+                draw=Draw(wildcard_share=wildcard_share),
+                family_mode=family_mode,
+                list_objects_share=list_objects_share,
+                target_empty_share=0.30,
+                domains=load_all_domains(),
             )
     except OpenFgaError as error:
         raise RuntimeError(str(error)) from error
@@ -183,7 +194,8 @@ def generate(count: int = 800, seed: int = 0) -> dict:
         except subprocess.TimeoutExpired:
             server.kill()
 
-    out = Path(f"/data/openfga-{count}-seed{seed}")
+    suffix = f"-{family_mode}-wc" if wildcard_share > 0 else ""
+    out = Path(f"/data/openfga-{count}-seed{seed}{suffix}")
     report["oracle"]["gate"] = gate_report
     report["oracle"]["ready_seconds"] = ready
     write_dataset(out, built, report, seed)
@@ -528,11 +540,20 @@ def generate_conditioned(count: int = 500, seed: int = 100) -> dict:
 
 
 @app.local_entrypoint()
-def main(limit: int = 0, probe_count: int = 0, count: int = 0, conditioned: int = 0, seed: int = 0) -> None:
+def main(
+    limit: int = 0,
+    probe_count: int = 0,
+    count: int = 0,
+    conditioned: int = 0,
+    seed: int = 0,
+    family_mode: str = "check",
+    list_objects_share: float = 0.45,
+    wildcard_share: float = 0.0,
+) -> None:
     if conditioned:
         print(json.dumps(generate_conditioned.remote(conditioned, seed or 100), indent=2))
     elif count:
-        print(json.dumps(generate.remote(count, seed), indent=2))
+        print(json.dumps(generate.remote(count, seed, family_mode, list_objects_share, wildcard_share), indent=2))
     elif probe_count:
         print(json.dumps(probe.remote(probe_count, seed), indent=2))
     else:

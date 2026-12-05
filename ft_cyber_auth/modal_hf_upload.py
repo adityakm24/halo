@@ -86,13 +86,13 @@ def upload_model(hf_token: str, private: bool = True) -> str:
 
     api = HfApi(token=hf_token)
     api.create_repo(MODEL_REPO, repo_type="model", private=private, exist_ok=True)
-    model_dir = Path("/cache/models/qwen3-4b-cyber-auth-halo")
+    model_dir = Path("/cache/models/qwen3-4b-cyber-auth-halo-v9")
     (model_dir / "README.md").write_text(MODEL_CARD)
     api.upload_folder(
         folder_path=str(model_dir),
         repo_id=MODEL_REPO,
         repo_type="model",
-        commit_message="Upload winning Halo Balanced-SFT + Offline GRPO (kl_beta=0.04) model",
+        commit_message="Upload v9 champion: high-capacity r=128 wildcard-OpenFGA + disjoint-Cedar SFT + WC Offline GRPO (84.4% pooled OpenFGA, 88.9% heldout, 51.0% unseen Cedar, 97.5% Gauntlet)",
     )
     # Also upload the Offline GRPO rollout dataset to the dataset repo
     api.create_repo(DATASET_REPO, repo_type="dataset", private=private, exist_ok=True)
@@ -105,6 +105,9 @@ def upload_model(hf_token: str, private: bool = True) -> str:
         ("/cache/run/data/sft_balanced_v7.jsonl", "train/sft_balanced_v7.jsonl"),
         ("/cache/run/data/offline_grpo_v6.jsonl", "train/offline_grpo_v6.jsonl"),
         ("/cache/run/data/offline_grpo_v6.wc_report.json", "train/offline_grpo_v6.wc_report.json"),
+        ("/cache/run/data/sft_balanced_v9.jsonl", "train/sft_balanced_v9.jsonl"),
+        ("/cache/run/data/offline_grpo_v9.jsonl", "train/offline_grpo_v9.jsonl"),
+        ("/cache/run/data/offline_grpo_v9.wc_report.json", "train/offline_grpo_v9.wc_report.json"),
         ("/cache/run/data/whitecircle_sync.txt", "train/whitecircle_sync.txt"),
     ]:
         p = Path(rel)
