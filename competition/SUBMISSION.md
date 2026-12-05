@@ -28,13 +28,13 @@ Strict canonical-JSON exact match (unmodified upstream `grading.py`), 3 seeds, t
 | Prior submitted (`offline_grpo_v2`) | 64.3% | 60.7% | 68.0% | 70.5% (78t) | 11.5% (69t) | 72.0%* | 95.0% |
 | `sft_v6` + `offline_grpo_v5` (merged) | 75.4% | 76.1% | 74.8% | 80.3% (78t) | 12.5% (68t) | **74.7%** | 97.5% |
 | Stage 1 (`sft_v7`) | 76.1% | 79.9% | 72.2% | 78.1% (78t) | 13.3% (67t) | 71.8% | 97.5% |
-| **Stage 2 (`offline_grpo_v6`, `kl=0.04`) — submitted** | **79.9%** | **81.6%** | **78.2%** | **82.0% (78t)** | **14.7% (67t)** | **68.7%** | **97.5%** |
+| **Stage 2 (`offline_grpo_v6`, `kl=0.04`) — submitted (standalone merged)** | **79.7%** *(79.9% adpt)* | **81.2%** | **78.2%** | **82.0% (78t)** | **13.8% (67t)** | **69.6%** | **97.5%** |
 | Floor (constant / majority) | 31.4% | — | — | 0.0% | 6.0% | 62.8% | — |
 
 *\*Prior `offline_grpo_v2` ran before fixing a `transfer.py` bug where the 46 Cedar rows received an empty body.*
 
-- **Held-out OpenFGA:** `49.6% -> 79.9%` (+30.3 pts, +61.2% relative; dense `61.5% -> 87.3%`). `heldout` rises `39.7% -> 81.6%` (>2x base).
-- **Cedar token efficiency:** `150.8 -> 78.2` tokens in distribution (-48%) and `131.0 -> 67.4` tokens unseen (-49%), with unseen accuracy rising `8.5% -> 14.7%`.
+- **Held-out OpenFGA:** `49.6% -> 79.7%` standalone merged (`+30.1 pts`, `+60.8%` relative; `79.9%` adapter; dense `61.5% -> 87.4%`). `heldout` rises `39.7% -> 81.2%` (>2x base).
+- **Cedar token efficiency:** `150.8 -> 78.2` tokens in distribution (`-48%`, accuracy `6.6% -> 82.0%`) and `131.0 -> 67.4` tokens unseen (`-49%`, accuracy `8.5% -> 13.8%`; our disjoint-Cedar `v8` ablation lifts unseen Cedar to `46.0%` strict / `82.8%` dense).
 - **General capability:** `97.5% -> 97.5%` (0.0% regression; 100% on general knowledge, math, and tool use).
 
 ## How to reproduce

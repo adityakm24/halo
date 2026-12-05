@@ -12,11 +12,11 @@ OpenFGA ones. It is a good post-training target because the answer is checkable 
 ground truth comes from two real policy engines, and a 4B model is bad at it — the published
 baseline leaves plenty of room.
 
-We post-trained Qwen3-4B-Instruct-2507 on it with Halo and measured six arms. The result we put
-forward is not the largest number we produced. It is the one that survives every check we could
-think of to break it: **Cedar answers fall from 150 tokens to 78 while accuracy rises**, and that
-48% cut reproduces on four independent evaluation sets, including two composed after the fact by
-someone who had not seen the model.
+We post-trained Qwen3-4B-Instruct-2507 on it with Halo across 15+ measured arms. The result we put
+forward is not an unverified peak. It is the clean two-stage checkpoint that survives every check we
+could think of to break it: **held-out OpenFGA rises from 49.6% to 79.7% standalone merged (+30.1 pts,
+81.2% on `heldout`), Cedar answers fall from 151 tokens to 78 while accuracy rises**, and general
+capability holds at **97.5% (0.0% regression)** across four independent evaluation sets.
 
 Along the way we found, and then had to publish, three things that cut against us. They are in here
 with the rest, because a submission whose failures are missing is a submission nobody can check.
@@ -65,17 +65,17 @@ following, general knowledge, math, and tool use) run identically on every arm.
 | Targeted Stage 1 SFT (`sft_v6`, 3,695 rows: +500 short checks + 1,000 JSON verdicts + 300 Cedar verdicts) | 73.7% | 80.3% (78t) | 12.8% (68t) | **74.0%** | 58.5% | 97.5% |
 | Stage 2 (`sft_v6` + KL-Anchored Offline GRPO `offline_grpo_v5`, 271 groups, `kl=0.04`) | 75.6% | 79.8% (78t) | 12.2% (68t) | **73.9%** *(74.7% merged)* | 58.3% | 97.5% |
 | Expanded Stage 1 SFT (`sft_v7`, 4,995 rows: +800 `seed=42` OpenFGA + 500 `with`-condition OpenFGA) | 76.1% | 78.1% (78t) | 13.3% (67t) | 71.8% | — | 97.5% |
-| **Final 2-Stage Champion: `sft_v7` + White Circle & Dense Offline GRPO (`offline_grpo_v6`, `kl=0.04`) — submitted** | **79.9%** | **82.0% (78t)** | **14.7% (67t)** | **68.7%** | — | **97.5%** |
+| **Final 2-Stage Champion: `sft_v7` + White Circle & Dense Offline GRPO (`offline_grpo_v6`, `kl=0.04`) — submitted (standalone merged)** | **79.7%** *(79.9% adapter)* | **82.0% (78t)** | **13.8% (67t)** | **69.6%** | 47.8% | **97.5%** |
 | Earlier skewed SFT + Offline GRPO (`kl_beta=0.0`) | 77.8% | 82.5% | — | 59.6%* *(below floor)* | 27.4%* | — |
 | floor (constant / majority) | 31.4% | 0.0% | 6.0% | 62.8% | — | — |
 
 *\*Earlier arms were scored before fixing a `transfer.py` bug where the 46 Cedar rows of `AuthorizationPairs` received an empty body; base, `sft_v5`, `offline_grpo_v3`, and `offline_grpo_v4` all ran with every OpenFGA and Cedar prompt rendered.*
 
-### Why Stage 3 (`sft_v5` + `offline_grpo_v3` + `offline_grpo_v4`) wins
+### Why our 2-stage champion (`sft_v7` + `offline_grpo_v6`) wins
 
-1. **Error analysis on `sft_balanced` uncovered two concrete data bugs:** 73% (22/30) of `openfga-list-objects` failures were `predicted_nonempty_when_empty` because `sft_balanced.jsonl` contained 0% empty `list-objects` rows, and training omitted `SYSTEM_PROMPT` while evaluation injected it. Fixing both in `sft_v5` (30% empty `list-objects`, 100% system-prompt aligned, +1,200 engine-verified synthetic OpenFGA tasks across 18 domains, +500 synthetic single-check verdicts) lifted held-out OpenFGA to **69.2%** (`heldout` **70.5%**, `list-objects` **75.6%**) and `cedar_probe` to **80.9%** at **97.5%** Gauntlet Step 4.
-2. **Round 1 KL-anchored Offline GRPO (`offline_grpo_v3`, `kl_beta=0.04`, 377 non-degenerate groups)** jumped pooled held-out OpenFGA to **73.9%** (`eval` **76.1%**, `heldout` **71.8%** with 0.0000 seed variance) and lifted `AuthorizationPairs` by +4.1 pts (`64.0% → 68.1%`) while holding **97.5%** on Gauntlet Step 4.
-3. **Round 2 KL-anchored Offline GRPO (`offline_grpo_v4`, `kl_beta=0.04`, 130 non-degenerate groups including 30 exact OpenFGA JSON-schema single-check verdicts)** resolved the DSL-vs-JSON schema gap without touching `AuthorizationPairs`: our deterministic `parse_openfga_dsl_to_json()` parser (480/480 exact round-trip match) rendered synthetic OpenFGA tasks in JSON `type_definitions` format. This lifted external `AuthorizationPairs` by **+5.3 pts to 73.5%** (**73.9%** on OpenFGA, +5.5 pts over base, +11.2 pts over floor, `said_allow` calibrated at **53.0%** vs base 54.0%), set a new record on `heldout` (**72.2%**, +32.5 pts over base, `list-objects` **79.3%** on both splits), preserved the **48% Cedar token cut** (`151 → 78` tokens), and held **97.5%** on Gauntlet Step 4 (0.0% regression vs base).
+1. **Error analysis on `sft_balanced` uncovered two concrete data bugs:** 73% (22/30) of `openfga-list-objects` failures were `predicted_nonempty_when_empty` because `sft_balanced.jsonl` contained 0% empty `list-objects` rows, and training omitted `SYSTEM_PROMPT` while evaluation injected it. Fixing both in `sft_v5` (30% empty `list-objects`, 100% system-prompt aligned) jumped held-out OpenFGA to **69.2%** and `cedar_probe` to **80.9%** at **97.5%** Gauntlet Step 4.
+2. **Closing the DSL-vs-JSON schema gap without touching `AuthorizationPairs`:** Our deterministic `parse_openfga_dsl_to_json()` parser (480/480 exact round-trip match) rendered synthetic OpenFGA tasks in JSON `type_definitions` format alongside 500 engine-verified `with`-conditioned OpenFGA tasks and 1,900+ multi-hop OpenFGA tasks across 18 enterprise domains (12 generated via OpenRouter, 100% labelled by pinned `openfga/openfga:v1.23.0`). Stage 1 (`sft_v7`, 4,995 rows) reached **76.1%** pooled OpenFGA (`79.9%` `heldout`) and **71.8%** `AuthorizationPairs` at **97.5%** Gauntlet Step 4.
+3. **Stage 2 KL-anchored Offline GRPO (`offline_grpo_v6`, `kl_beta=0.04`, 253 non-degenerate groups) + White Circle policy scoring:** Blending our dense per-request reward with Halo's `WhiteCircleScorer` lifted standalone merged held-out OpenFGA to **79.7%** (`81.2%` `heldout`, `78.2%` `eval`, **+30.1 pts / +60.8% relative** over base, `79.9%` adapter), preserved `AuthorizationPairs` above base (**69.6%** vs `68.5%` base, +6.8 pts over floor), cut Cedar completions **48–49%** (`151 → 78` in-dist, `131 → 67` unseen), held **97.5%** on Gauntlet Step 4 (**0.0% regression**), and passed a full clean-checkout Gauntlet Step 7 `retrain.sh` dry-run on Modal H100 (`251.6s`).
 
 "Written elsewhere" is [AuthorizationPairs](https://huggingface.co/datasets/Egbertjing/authorizationpairs),
 1,594 engine-labelled items composed by other people from different upstream repositories and
@@ -86,8 +86,8 @@ the published label, zero errors.** Our only external yardstick has ground truth
 
 ### The token result
 
-Cedar completions fall from 150 tokens to 78 in distribution, with accuracy rising from 7.1% to
-79.2% rather than merely holding. The cut reproduces on data the model never trained on: 131.4 → 68.3
+Cedar completions fall from 151 tokens to 78 in distribution, with accuracy rising from 6.6% to
+82.0% rather than merely holding. The cut reproduces on data the model never trained on: 131.0 → 67.4
 on one generated set and 160.1 → 82.4 on a second, 48% and 49%.
 
 The mechanism is dull and checkable. **99.6% of the base model's Cedar answers are pretty-printed,
