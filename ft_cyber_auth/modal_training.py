@@ -27,6 +27,30 @@ STAGES = {
         "scripts/training/sft.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-balanced.yaml",
     ),
+    "sft_v2": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v2.yaml",
+    ),
+    "sft_v3": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v3.yaml",
+    ),
+    "sft_v4": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v4.yaml",
+    ),
+    "sft_v5": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v5.yaml",
+    ),
+    "sft_v6": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v6.yaml",
+    ),
+    "sft_v7": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v7.yaml",
+    ),
     "sft_disjoint": (
         "scripts/training/sft.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-disjoint.yaml",
@@ -38,6 +62,26 @@ STAGES = {
     "offline_grpo": (
         "scripts/training/grpo/offline.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo.yaml",
+    ),
+    "offline_grpo_v2": (
+        "scripts/training/grpo/offline.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v2.yaml",
+    ),
+    "offline_grpo_v3": (
+        "scripts/training/grpo/offline.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v3.yaml",
+    ),
+    "offline_grpo_v4": (
+        "scripts/training/grpo/offline.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v4.yaml",
+    ),
+    "offline_grpo_v5": (
+        "scripts/training/grpo/offline.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v5.yaml",
+    ),
+    "offline_grpo_v6": (
+        "scripts/training/grpo/offline.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v6.yaml",
     ),
 }
 #: Where the merged SFT checkpoint lands, which the GRPO config trains from.
@@ -127,7 +171,7 @@ def merge(adapter: str, output: str = MERGED) -> dict:
 
 
 # 45 minutes: the real arms took 188 and 230 seconds, so this is 11x headroom and still bounded.
-@app.function(image=image, gpu=GPU, timeout=45 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
+@app.function(image=image, gpu=GPU, timeout=60 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
 def train(stage: str, overrides: list[str]) -> dict:
     """Runs one training stage and returns what it wrote, with the tail of its log on failure."""
     script, config = STAGES[stage]

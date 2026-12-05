@@ -1,0 +1,58 @@
+# SFT v3 — calibrated step budget (~135 steps) + true ~50/50 per-family balancing + 800 synthetic OpenFGA.
+#
+# Arm 1 (sft_v2, 290 steps at lr=4e-5) jumped +6.6 pts on judged held-out OpenFGA (62.8% -> 69.4%)
+# and scored 97.5% on Gauntlet Step 4, but over-specialized on JSON-only outputs and collapsed
+# external ALLOW rate to 12.7% on AuthorizationPairs.
+# Arm 2 (sft_v3) calibrates Cedar to ~50% allow, uses 800 synthetic OpenFGA tasks, and trains for
+# 1.5 epochs at lr=3e-5 (~135 steps) to retain BOTH the ~70% held-out gain AND external generalization.
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+
+# --- Dataset ---
+dataset:
+- /cache/run/data/sft_balanced_v3.jsonl
+conversation_field: prompt
+assistant_message_template: "<|im_start|>assistant\n"
+train_on_completions_only: true
+test_size: 0.02
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+lora_task_type: CAUSAL_LM
+
+# --- Training ---
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+num_train_epochs: 1.5
+learning_rate: 3.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 15
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# --- Sequence length ---
+max_length: 3072
+packing: false
+
+# --- Output ---
+output_dir: /cache/checkpoints/sft-v3
+save_only_model: true
+save_total_limit: 1
+eval_strategy: steps
+eval_steps: 40
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none

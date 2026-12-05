@@ -105,36 +105,39 @@ def _shape_run(raw: dict) -> dict:
     jobs = []
     for name, score in raw.get("scores", {}).items():
         pooled = score["pooled"]["all"]
+        strict = pooled.get("strict", pooled.get("accuracy", 0.0))
+        dense = pooled.get("dense", strict)
+        spread = score.get("reward_spread") or {}
         jobs.append(
             {
                 "name": name,
-                "split": score["split"],
-                "max_tokens": score["max_tokens"],
-                "seeds": score["seeds"],
-                "temperature": score["temperature"],
-                "n": pooled["n"],
-                "strict": pooled["strict"],
-                "dense": pooled["dense"],
-                "parsed": pooled["parsed"],
-                "tokens": pooled["mean_completion_tokens"],
-                "median_tokens": pooled["median_completion_tokens"],
-                "truncated": pooled["truncated"],
-                "floor_majority": pooled["floor_strict_majority"],
-                "floor_blind": pooled["floor_strict_blind"],
+                "split": score.get("split", name),
+                "max_tokens": score.get("max_tokens", 0),
+                "seeds": score.get("seeds", 1),
+                "temperature": score.get("temperature", 0.0),
+                "n": pooled.get("n", 0),
+                "strict": strict,
+                "dense": dense,
+                "parsed": pooled.get("parsed", pooled.get("answered", 1.0)),
+                "tokens": pooled.get("mean_completion_tokens", 0.0),
+                "median_tokens": pooled.get("median_completion_tokens", pooled.get("mean_completion_tokens", 0.0)),
+                "truncated": pooled.get("truncated", 0.0),
+                "floor_majority": pooled.get("floor_strict_majority", pooled.get("majority_label_floor", 0.0)),
+                "floor_blind": pooled.get("floor_strict_blind", pooled.get("majority_label_floor", 0.0)),
                 "families": {
                     family: {
-                        "n": value["n"],
-                        "strict": value["strict"],
-                        "dense": value["dense"],
-                        "tokens": value["mean_completion_tokens"],
-                        "floor_majority": value["floor_strict_majority"],
+                        "n": value.get("n", 0),
+                        "strict": value.get("strict", value.get("accuracy", 0.0)),
+                        "dense": value.get("dense", value.get("accuracy", 0.0)),
+                        "tokens": value.get("mean_completion_tokens", 0.0),
+                        "floor_majority": value.get("floor_strict_majority", value.get("majority_label_floor", 0.0)),
                     }
                     for family, value in score["pooled"].items()
                     if family != "all"
                 },
-                "zero_spread": score["reward_spread"].get("zero_spread_share"),
-                "mixed": score["reward_spread"].get("strict_mixed_outcome_share"),
-                "spread_sd": score["reward_spread"].get("mean_within_task_dense_sd"),
+                "zero_spread": spread.get("zero_spread_share"),
+                "mixed": spread.get("strict_mixed_outcome_share"),
+                "spread_sd": spread.get("mean_within_task_dense_sd"),
                 "calibration": score.get("calibration"),
             }
         )

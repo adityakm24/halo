@@ -138,6 +138,29 @@ PHASES = {
         },
     ],
     "calibration": CALIBRATION_JOBS,
+    "gauntlet": [{"name": "gauntlet-40", "split": "gauntlet", "scorer": "gauntlet_check", "max_tokens": 256, "seeds": 1}],
+    "eval_full": [
+        {"name": "heldout-8192", "split": "heldout", "max_tokens": 8192, "seeds": 3},
+        {"name": "eval-8192", "split": "eval", "max_tokens": 8192, "seeds": 3},
+        {"name": "cedar_probe-8192", "split": "cedar_probe", "max_tokens": 8192, "seeds": 3},
+        {
+            "name": "synthetic-matched",
+            "split": "synthetic_eval",
+            "dataset": "/cache/synthetic/matched",
+            "max_tokens": 8192,
+            "seeds": 3,
+        },
+        {
+            "name": "transfer-native",
+            "split": "transfer",
+            "scorer": "transfer",
+            "track": "native",
+            "max_tokens": 16,
+            "seeds": 1,
+            "temperature": 0.0,
+        },
+        {"name": "gauntlet-40", "split": "gauntlet", "scorer": "gauntlet_check", "max_tokens": 256, "seeds": 1},
+    ],
     "all": [*BASE_JOBS, *SPREAD_JOBS],
 }
 SCORER_FLAGS = ("temperature", "limit", "family", "measured_only", "track")
@@ -380,6 +403,40 @@ def _wait_until_healthy(server: subprocess.Popen, log: Path) -> float:
 def _run_job(job: dict, out: Path, watched: Path, served: str) -> dict:
     """Scores one job with the module it names; returns that scorer's own result document."""
     result = out / "scores" / f"{job['name']}.json"
+    result.parent.mkdir(parents=True, exist_ok=True)
+    if job.get("scorer") == "gauntlet_check":
+        command = [
+            "python",
+            "-m",
+            "ft_cyber_auth.gauntlet_check",
+            "--base-url",
+            f"http://127.0.0.1:{SERVER_PORT}/v1",
+            "--model",
+            served,
+            "--out",
+            str(result),
+        ]
+        subprocess.run(command, cwd="/root", check=True)
+        raw = json.loads(result.read_text())
+        overall = raw["scores"]["overall"]
+        return {
+            **raw,
+            "samples": raw["n"],
+            "pooled": {
+                "all": {
+                    "n": raw["n"],
+                    "strict": overall,
+                    "dense": overall,
+                    "mean_completion_tokens": 0.0,
+                    "truncated": 0.0,
+                }
+            },
+        }
+    if job.get("scorer") == "transfer" and not Path(TRANSFER_DATA).exists():
+        _download(
+            "https://huggingface.co/datasets/Egbertjing/authorizationpairs/resolve/main/dataset.jsonl",
+            Path(TRANSFER_DATA),
+        )
     source = (
         ["--data", TRANSFER_DATA]
         if job.get("scorer") == "transfer"
@@ -516,8 +573,9 @@ def main(
     destination.write_text(json.dumps(result, indent=2))
     for name, score in result["scores"].items():
         pooled = score["pooled"]["all"]
-        print(
-            f"{name:22s} strict={pooled['strict']:.4f} dense={pooled['dense']:.4f} "
-            f"tokens={pooled['mean_completion_tokens']:.0f} truncated={pooled['truncated']:.3f}"
-        )
+        strict = pooled.get("strict", pooled.get("accuracy", 0.0))
+        dense = pooled.get("dense", strict)
+        toks = pooled.get("mean_completion_tokens", 0.0)
+        trunc = pooled.get("truncated", 0.0)
+        print(f"{name:22s} strict={strict:.4f} dense={dense:.4f} tokens={toks:.0f} truncated={trunc:.3f}")
     print(f"wrote {destination}")

@@ -379,6 +379,7 @@
   /* Both OpenFGA splits are held out of training, so the headline pools them: it doubles the
      sample and removes the choice of which half to quote. Each half is still shown below. */
   function pooledOpenfga(run) {
+    if (!run || !Array.isArray(run.jobs)) return null;
     const halves = run.jobs.filter((j) => j.max_tokens === 8192 && (j.split === "heldout" || j.split === "eval"));
     if (halves.length < 2) return null;
     const n = halves.reduce((s, j) => s + j.n, 0);
@@ -388,7 +389,15 @@
   }
 
   function renderRun(id) {
-    const run = DATA.runs[id];
+    const run = id ? DATA.runs[id] : null;
+    if (!run) {
+      q("runstate").textContent = "no completed runs yet";
+      q("runclock").textContent = "waiting for first Modal measurement run";
+      q("runfill").style.width = "0%";
+      q("runnote").textContent = "Corpus and Benchmarks tabs are populated; Runs will appear once a measurement finishes.";
+      q("strip").innerHTML = "";
+      return;
+    }
     const done = run.jobs.length;
     q("runstate").textContent = "completed " + done + "/" + done;
     q("runclock").textContent = run.device + " · vLLM " + run.vllm + " · server up in " + run.server_ready + "s";

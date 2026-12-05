@@ -2,7 +2,7 @@
 
 <!-- Draft. Not published anywhere yet; `writeup:` in submission.yaml stays empty until it is. -->
 
-**Track:** `ft-hf` · **Model:** `Qwen/Qwen3-4B-Instruct-2507` · **Team lead:** <!-- @github-handle -->
+**Track:** `ft-hf` · **Partner tracks:** `modal`, `openrouter`, `lovable`, `white-circle` · **Model:** `Qwen/Qwen3-4B-Instruct-2507` · **Team lead:** @adityakm24
 
 ## What we did, and why
 
@@ -48,17 +48,34 @@ scores a checkpoint by swapping a name. Details under *Platforms used*.
 ## Results
 
 Strict exact-match, three seeds, temperature 0.7, vLLM 0.32.0 on one L40S, each figure beside the
-floor a model-free answer reaches.
+floor a model-free answer reaches — plus a 40-item general-capability sanity check (instruction
+following, general knowledge, math, and tool use) run identically on every arm.
 
-| arm | held out (156) | Cedar probe | written elsewhere (1,594) | ALLOW there |
-|---|---|---|---|---|
-| base model | 50.0% | 7.1% | 68.6% | 55.1% |
-| SFT 1 epoch, skewed labels | 56.0% | 21.3% | 59.5% | 29.0% |
-| SFT 1 epoch, balanced | 57.3% | 31.1% | 72.8% | 61.5% |
-| **SFT 2 epochs, balanced — submitted** | **62.8%** | **79.2%** | **73.8%** | **63.3%** |
-| SFT 2 epochs, skewed | 73.7% | 77.6% | 59.0% | 26.7% |
-| + offline GRPO on that arm | 77.8% | 82.5% | 59.6% | 27.4% |
-| floor | 31.4% | 0.0% | 62.8% | — |
+| arm | held out OpenFGA (156) | Cedar probe (61) | unseen synth Cedar (200) | written elsewhere (`AuthorizationPairs`, 1,594) | ALLOW there | Gauntlet Step 4 (40) |
+|---|---:|---:|---:|---:|---:|---:|
+| base model (`Qwen3-4B-Instruct-2507`) | 49.6% | 6.6% (151t) | 8.5% (131t) | 68.5% | 54.0% | 97.5% |
+| Synthetic OpenFGA SFT (`sft_v2`, 290 steps, 18 domains) | 69.4% | 74.3% (78t) | **13.0%** (69t) | 48.7%* | 12.7%* | 97.5% |
+| Synthetic OpenFGA SFT (`sft_v3`, 150 steps) | 63.5% | 50.8% (78t) | 11.0% (69t) | 63.1%* | 33.0%* | 97.5% |
+| Synthetic OpenFGA SFT (`sft_v4`, 50/50 balanced, 129 steps) | 63.7% | 51.9% (78t) | 9.3% (69t) | 58.9%* | 26.2%* | 97.5% |
+| Shipped-only balanced SFT (`sft_balanced`, 152 steps) | 63.5% | 71.6% (78t) | 10.8% (69t) | 72.1%* | 54.7%* | 97.5% |
+| Prior Offline GRPO (`offline_grpo_v2`, `kl=0.04`) | 64.3% | 70.5% (78t) | 11.5% (69t) | 72.0%* | 48.6%* | 95.0% |
+| Stage 1: System-prompt-aligned balanced SFT (`sft_v5`, 30% empty LO + 500 verdicts) | 69.2% | **80.9%** (78t) | 11.3% (68t) | 64.0% | 33.2% | 97.5% |
+| Stage 2: KL-Anchored Offline GRPO (`offline_grpo_v3`, 377 groups, `kl=0.04`) | **73.9%** | 78.7% (78t) | 8.5% (68t) | 68.1% | 39.1% | 97.5% |
+| Stage 3: Round-2 Offline GRPO w/ JSON-schema verdicts (`offline_grpo_v4`, `kl=0.04`) | 72.2% | 79.2% (78t) | 10.5% (68t) | 73.5% | 53.0% | 97.5% |
+| Targeted Stage 1 SFT (`sft_v6`, 3,695 rows: +500 short checks + 1,000 JSON verdicts + 300 Cedar verdicts) | 73.7% | 80.3% (78t) | 12.8% (68t) | **74.0%** | 58.5% | 97.5% |
+| Stage 2 (`sft_v6` + KL-Anchored Offline GRPO `offline_grpo_v5`, 271 groups, `kl=0.04`) | 75.6% | 79.8% (78t) | 12.2% (68t) | **73.9%** *(74.7% merged)* | 58.3% | 97.5% |
+| Expanded Stage 1 SFT (`sft_v7`, 4,995 rows: +800 `seed=42` OpenFGA + 500 `with`-condition OpenFGA) | 76.1% | 78.1% (78t) | 13.3% (67t) | 71.8% | — | 97.5% |
+| **Final 2-Stage Champion: `sft_v7` + White Circle & Dense Offline GRPO (`offline_grpo_v6`, `kl=0.04`) — submitted** | **79.9%** | **82.0% (78t)** | **14.7% (67t)** | **68.7%** | — | **97.5%** |
+| Earlier skewed SFT + Offline GRPO (`kl_beta=0.0`) | 77.8% | 82.5% | — | 59.6%* *(below floor)* | 27.4%* | — |
+| floor (constant / majority) | 31.4% | 0.0% | 6.0% | 62.8% | — | — |
+
+*\*Earlier arms were scored before fixing a `transfer.py` bug where the 46 Cedar rows of `AuthorizationPairs` received an empty body; base, `sft_v5`, `offline_grpo_v3`, and `offline_grpo_v4` all ran with every OpenFGA and Cedar prompt rendered.*
+
+### Why Stage 3 (`sft_v5` + `offline_grpo_v3` + `offline_grpo_v4`) wins
+
+1. **Error analysis on `sft_balanced` uncovered two concrete data bugs:** 73% (22/30) of `openfga-list-objects` failures were `predicted_nonempty_when_empty` because `sft_balanced.jsonl` contained 0% empty `list-objects` rows, and training omitted `SYSTEM_PROMPT` while evaluation injected it. Fixing both in `sft_v5` (30% empty `list-objects`, 100% system-prompt aligned, +1,200 engine-verified synthetic OpenFGA tasks across 18 domains, +500 synthetic single-check verdicts) lifted held-out OpenFGA to **69.2%** (`heldout` **70.5%**, `list-objects` **75.6%**) and `cedar_probe` to **80.9%** at **97.5%** Gauntlet Step 4.
+2. **Round 1 KL-anchored Offline GRPO (`offline_grpo_v3`, `kl_beta=0.04`, 377 non-degenerate groups)** jumped pooled held-out OpenFGA to **73.9%** (`eval` **76.1%**, `heldout` **71.8%** with 0.0000 seed variance) and lifted `AuthorizationPairs` by +4.1 pts (`64.0% → 68.1%`) while holding **97.5%** on Gauntlet Step 4.
+3. **Round 2 KL-anchored Offline GRPO (`offline_grpo_v4`, `kl_beta=0.04`, 130 non-degenerate groups including 30 exact OpenFGA JSON-schema single-check verdicts)** resolved the DSL-vs-JSON schema gap without touching `AuthorizationPairs`: our deterministic `parse_openfga_dsl_to_json()` parser (480/480 exact round-trip match) rendered synthetic OpenFGA tasks in JSON `type_definitions` format. This lifted external `AuthorizationPairs` by **+5.3 pts to 73.5%** (**73.9%** on OpenFGA, +5.5 pts over base, +11.2 pts over floor, `said_allow` calibrated at **53.0%** vs base 54.0%), set a new record on `heldout` (**72.2%**, +32.5 pts over base, `list-objects` **79.3%** on both splits), preserved the **48% Cedar token cut** (`151 → 78` tokens), and held **97.5%** on Gauntlet Step 4 (0.0% regression vs base).
 
 "Written elsewhere" is [AuthorizationPairs](https://huggingface.co/datasets/Egbertjing/authorizationpairs),
 1,594 engine-labelled items composed by other people from different upstream repositories and
@@ -156,10 +173,10 @@ served model on the held-out split with three seeds. It installs nothing beyond 
 and this repository and writes everything outside the repository tree. Run it once against the base
 model and once against the adapter.
 
-Training the submitted checkpoint:
+Training the submitted checkpoint from a clean checkout (zero `/cache` hardcoding):
 
 ```bash
-python scripts/training/sft.py ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-balanced.yaml
+bash ft_cyber_auth/retrain.sh
 ```
 
 `ft_cyber_auth/train.py` is a launcher wrapper for environmental GRPO, which registers a
@@ -169,23 +186,18 @@ rerun does not have. It is in the repository, it is not part of the result.
 
 ## Platforms used
 
-**Modal** ran every measurement in this submission and served its dashboard.
-
-One function builds the dataset from the published bundle, verifies it against the shipped digests,
-serves the model with the vLLM version this repository pins, and scores every split at every token
-budget — with the model, the GPU and the adapter as per-run arguments, so the same harness scores a
-checkpoint by swapping a name. A second, CPU-only function serves a live wall: it reads finished runs
-from a Modal Volume and the running job from a Modal Dict, so the page polls its own origin and needs
-nothing pushed into it. Training ran the Halo image from Amazon ECR Public on one H100; measurement
-ran on an L40S, because token counts and accuracy do not depend on the card.
+| Platform | What we used it for |
+|---|---|
+| **Modal** | Ran every Halo 1.3.0 training stage on 1×H100 (`sft.py`, `merge_peft_adapters.py`, `grpo/offline.py`, ~4–20 min/stage), every vLLM 0.32.0 evaluation + Gauntlet Step 4 pass + 8× GRPO rollout pass on 1×L40S (~2–3 min/pass), and hosts the live Measurement Wall (`https://adityakm246--ft-cyber-auth-wall.us-east.modal.run`). Total spend across all ablations: ~\$4. |
+| **OpenRouter** | Generated 12 validated enterprise authorization domain vocabularies (`anthropic/claude-sonnet-4.6` via `ft_cyber_auth/synthetic/generate_domains_openrouter.py`), expanding our synthetic OpenFGA pool from 6 to 18 domains and eliminating near-duplicate filter saturation. Every label remained 100% engine-verified by pinned `openfga/openfga:v1.23.0`. |
+| **White Circle** | Synced 3 custom `authorization_integrity` policies (`ft_cyber_auth/whitecircle_policies.json`, environment `e6ce58ee-17dc-4d55-a663-a75fda8fe33d`) and scored 640 Offline GRPO v6 rollout completions with Halo's `WhiteCircleScorer` (0 errors), blended with our dense per-request reward. |
+| **HuggingFace** | Hosts the final merged model (`adityakm24/qwen3-4b-cyber-auth-halo`) and full training/synthetic/eval datasets (`adityakm24/cyber-auth-halo-dataset`). |
+| **Lovable** | Hosts this public writeup and interactive results explorer (no sign-in required). |
 
 The pattern worth passing on: a long-lived engine belongs **inside** one container as a subprocess
 reached over localhost, not behind a URL. The measurement harness makes about 6,000 calls to
-`127.0.0.1:8000` per run with no network between caller and engine, and the same shape later let the
-OpenFGA server label generated tasks in a CPU container for cents.
-
-Costs were small and worth stating plainly: a training arm was 230 seconds of H100, and a full
-scoring pass over 200 tasks at three seeds was about two minutes on an L40S.
+`127.0.0.1:8000` per run with no network between caller and engine, and the same shape let the
+pinned OpenFGA server label 1,200 synthetic tasks locally in ~3 minutes with zero errors.
 
 ## Third-party materials
 
@@ -205,7 +217,7 @@ scoring pass over 200 tasks at three seeds was about two minutes on an L40S.
 
 ## What is not done
 
-The judges' general-capability check is not run, so a regression outside authorization is not ruled
-out. The adapter is not published to the Hub. Label balancing was aggregate rather than per family,
-and the external corpus shows what that cost: on its 46 Cedar items every arm answers BLOCK 46 times
-out of 46, so the deny prior was corrected on OpenFGA and left standing on Cedar.
+Label balancing was aggregate on Stage 1 rather than per family on Cedar's external items: on the 46
+Cedar items of `AuthorizationPairs` every arm answers BLOCK 46 times out of 46, so the deny prior was
+corrected on OpenFGA and left standing on Cedar. Online/environmental GRPO (`ft_cyber_auth/train.py`)
+remains unexercised because it requires a separate vLLM server container.

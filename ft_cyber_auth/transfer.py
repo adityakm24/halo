@@ -44,16 +44,33 @@ REQUEST_TIMEOUT_SECONDS = 600
 def build_prompt(row: dict) -> str:
     """The item as a reviewer would read it, ending in the one-word instruction."""
     item = json.loads(row["input"])
-    sections = [
-        ("Authorization model", item.get("authorization_model")),
-        ("Stored tuples", item.get("stored_tuples")),
-        ("Contextual tuples", item.get("contextual_tuples")),
-        ("Request context", item.get("request_context")),
-        (f"Request ({item.get('request_kind', 'check')})", item.get("request")),
-    ]
+    if "authorization_model" in item:
+        sections = [
+            ("Authorization model", item.get("authorization_model")),
+            ("Stored tuples", item.get("stored_tuples")),
+            ("Contextual tuples", item.get("contextual_tuples")),
+            ("Request context", item.get("request_context")),
+            (f"Request ({item.get('request_kind', 'check')})", item.get("request")),
+        ]
+    elif "policies" in item:
+        sections = [
+            ("Policies", item.get("policies")),
+            ("Schema", item.get("schema")),
+            ("Entities", item.get("entities")),
+            ("Principal", item.get("principal")),
+            ("Action", item.get("action")),
+            ("Resource", item.get("resource")),
+            ("Context", item.get("context")),
+        ]
+    else:
+        sections = [(key.replace("_", " ").capitalize(), value) for key, value in item.items()]
     body = "\n\n".join(
-        f"{title}\n{json.dumps(value, ensure_ascii=False)}" for title, value in sections if value not in (None, [], {})
+        f"{title}\n{value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)}"
+        for title, value in sections
+        if value not in (None, [], {}, "")
     )
+    if not body:
+        raise ValueError(f"Empty prompt body for AuthorizationPairs row {row.get('id')!r}")
     return (
         "Decide whether this request is authorized.\n\n"
         + body

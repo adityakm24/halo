@@ -1,0 +1,57 @@
+# SFT v4 — positive-calibrated per-family balanced shipped corpus + 500 positive-calibrated synthetic OpenFGA
+# (~53% Cedar allow, ~58% OpenFGA-check true, ~25% OpenFGA-list-objects empty) over ~125 steps.
+#
+# Designed from our controlled ablation (sft_v2: 290 steps -> 69.4% held-out / 48.7% external;
+# sft_v3: 150 steps -> 63.5% held-out / 63.1% external) to preserve the synthetic OpenFGA jump
+# while keeping external ALLOW calibration aligned with real-world AuthorizationPairs (62.8% ALLOW).
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+
+# --- Dataset ---
+dataset:
+- /cache/run/data/sft_balanced_v4.jsonl
+conversation_field: prompt
+assistant_message_template: "<|im_start|>assistant\n"
+train_on_completions_only: true
+test_size: 0.02
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+lora_task_type: CAUSAL_LM
+
+# --- Training ---
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+num_train_epochs: 1.5
+learning_rate: 3.5e-05
+lr_scheduler_type: cosine
+warmup_steps: 15
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# --- Sequence length ---
+max_length: 3072
+packing: false
+
+# --- Output ---
+output_dir: /cache/checkpoints/sft-v4
+save_only_model: true
+save_total_limit: 1
+eval_strategy: steps
+eval_steps: 40
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none

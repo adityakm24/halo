@@ -1,0 +1,1568 @@
+{
+  "provider": "openrouter",
+  "model": "anthropic/claude-sonnet-4.6",
+  "generated_at": "2026-12-04T03:50:31Z",
+  "count": 12,
+  "domains": [
+    {
+      "name": "cloud_iam",
+      "principal_type": "Operator",
+      "team_type": "Squad",
+      "division_type": "BusinessUnit",
+      "resource_type": "Cluster",
+      "folder_type": "Project",
+      "vault_type": "SecretStore",
+      "extra_types": [
+        "service_account",
+        "bucket",
+        "firewall_rule",
+        "load_balancer",
+        "dns_zone",
+        "audit_sink"
+      ],
+      "role_names": [
+        "cluster_provisioner",
+        "secret_rotator",
+        "network_configurator",
+        "audit_reader",
+        "iam_binder",
+        "node_drainer",
+        "storage_admin",
+        "credential_issuer",
+        "policy_enforcer",
+        "workload_deployer"
+      ],
+      "action_groups": [
+        [
+          "clusterMutations",
+          [
+            "ProvisionNode",
+            "DrainNode",
+            "RotateCredentials",
+            "DeleteCluster"
+          ]
+        ],
+        [
+          "clusterReads",
+          [
+            "DescribeCluster",
+            "ListNodes"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "a.chen",
+        "b.okafor",
+        "c.reyes",
+        "d.novak",
+        "e.kim",
+        "f.hassan",
+        "g.patel",
+        "h.tanaka",
+        "i.mueller",
+        "j.santos",
+        "k.ivanova",
+        "l.osei",
+        "m.johansson",
+        "n.ali",
+        "o.ferreira",
+        "p.nguyen"
+      ],
+      "team_ids": [
+        "squad-infra",
+        "squad-security",
+        "squad-platform",
+        "squad-networking",
+        "squad-storage",
+        "squad-devops"
+      ],
+      "division_ids": [
+        "bu-cloud",
+        "bu-data",
+        "bu-security",
+        "bu-engineering"
+      ],
+      "resource_ids": [
+        "cluster-prod-us1",
+        "cluster-prod-eu1",
+        "cluster-staging-us1",
+        "cluster-dev-us1",
+        "cluster-prod-apac1",
+        "cluster-dr-us1",
+        "cluster-prod-latam1",
+        "cluster-gpu-us1",
+        "cluster-edge-eu1",
+        "cluster-ml-us1",
+        "cluster-batch-us1",
+        "cluster-sandbox-eu1"
+      ],
+      "folder_ids": [
+        "proj-alpha",
+        "proj-beta",
+        "proj-gamma",
+        "proj-delta",
+        "proj-epsilon",
+        "proj-zeta"
+      ],
+      "vault_ids": [
+        "secrets-prod",
+        "secrets-staging",
+        "secrets-dr",
+        "secrets-dev"
+      ],
+      "clearance_attr": "iam_clearance_level",
+      "limit_attr": "node_quota_limit",
+      "unit_attr": "cost_center_unit",
+      "regions_attr": "allowed_regions",
+      "on_call_attr": "is_on_call",
+      "classified_attr": "is_classified_workload",
+      "sensitivity_attr": "data_sensitivity",
+      "owner_attr": "resource_owner",
+      "absent_attr": "is_offboarded",
+      "context_flag": "mfa_verified",
+      "context_amount": "requested_node_count",
+      "region_values": [
+        "US-EAST",
+        "EU-WEST",
+        "APAC-SE",
+        "LATAM-S"
+      ],
+      "unit_values": [
+        "cloud-infra",
+        "data-platform",
+        "sec-ops",
+        "ml-workloads"
+      ]
+    },
+    {
+      "name": "fintech_ledger",
+      "principal_type": "Analyst",
+      "team_type": "Desk",
+      "division_type": "LegalEntity",
+      "resource_type": "Ledger",
+      "folder_type": "SettlementBatch",
+      "vault_type": "ComplianceVault",
+      "extra_types": [
+        "card_program",
+        "dispute_case",
+        "payout_instruction",
+        "fx_rate_table",
+        "chargeback_record",
+        "sanction_list"
+      ],
+      "role_names": [
+        "journal_poster",
+        "settlement_initiator",
+        "dispute_adjudicator",
+        "payout_authorizer",
+        "aml_screener",
+        "reconciliation_agent",
+        "card_program_manager",
+        "treasury_dealer",
+        "compliance_certifier",
+        "ledger_auditor"
+      ],
+      "action_groups": [
+        [
+          "ledgerMutations",
+          [
+            "PostJournalEntry",
+            "InitiateSettlement",
+            "RaiseDispute",
+            "AuthorizePayout"
+          ]
+        ],
+        [
+          "ledgerReads",
+          [
+            "QueryBalance",
+            "FetchStatement"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "t.okonkwo",
+        "u.berg",
+        "v.castillo",
+        "w.yamamoto",
+        "x.dubois",
+        "y.petrov",
+        "z.nkosi",
+        "a.walsh",
+        "b.lindqvist",
+        "c.mbeki",
+        "d.rossi",
+        "e.park",
+        "f.kowalski",
+        "g.alves",
+        "h.sheikh",
+        "i.larsson"
+      ],
+      "team_ids": [
+        "desk-settlements",
+        "desk-disputes",
+        "desk-cards",
+        "desk-treasury",
+        "desk-compliance",
+        "desk-reconciliation"
+      ],
+      "division_ids": [
+        "entity-emea",
+        "entity-apac",
+        "entity-amer",
+        "entity-global"
+      ],
+      "resource_ids": [
+        "ledger-usd-main",
+        "ledger-eur-main",
+        "ledger-gbp-main",
+        "ledger-sgd-main",
+        "ledger-brl-main",
+        "ledger-usd-reserve",
+        "ledger-fee-pool",
+        "ledger-fx-bridge",
+        "ledger-card-issuing",
+        "ledger-payouts",
+        "ledger-escrow",
+        "ledger-suspense"
+      ],
+      "folder_ids": [
+        "batch-2024-q1",
+        "batch-2024-q2",
+        "batch-2024-q3",
+        "batch-2024-q4",
+        "batch-2025-q1",
+        "batch-interbank"
+      ],
+      "vault_ids": [
+        "vault-pci",
+        "vault-aml",
+        "vault-kyc",
+        "vault-audit"
+      ],
+      "clearance_attr": "compliance_clearance",
+      "limit_attr": "transaction_limit_usd",
+      "unit_attr": "business_line",
+      "regions_attr": "licensed_jurisdictions",
+      "on_call_attr": "is_duty_officer",
+      "classified_attr": "is_sar_flagged",
+      "sensitivity_attr": "pii_sensitivity",
+      "owner_attr": "ledger_custodian",
+      "absent_attr": "is_suspended_analyst",
+      "context_flag": "dual_approval_present",
+      "context_amount": "transaction_amount_usd",
+      "region_values": [
+        "EMEA",
+        "AMER",
+        "APAC",
+        "GLOB"
+      ],
+      "unit_values": [
+        "card-issuing",
+        "treasury",
+        "lending",
+        "payments"
+      ]
+    },
+    {
+      "name": "saas_billing",
+      "principal_type": "AccountUser",
+      "team_type": "BillingTeam",
+      "division_type": "Tenant",
+      "resource_type": "Subscription",
+      "folder_type": "InvoicePeriod",
+      "vault_type": "PaymentMethodVault",
+      "extra_types": [
+        "usage_meter",
+        "coupon_code",
+        "tax_rate",
+        "credit_note",
+        "seat_assignment",
+        "entitlement_grant"
+      ],
+      "role_names": [
+        "plan_upgrader",
+        "seat_allocator",
+        "invoice_approver",
+        "coupon_issuer",
+        "usage_auditor",
+        "collections_agent",
+        "tax_configurator",
+        "entitlement_manager",
+        "churn_analyst",
+        "revenue_recognizer"
+      ],
+      "action_groups": [
+        [
+          "subscriptionMutations",
+          [
+            "UpgradePlan",
+            "CancelSubscription",
+            "AddSeat",
+            "ApplyCoupon"
+          ]
+        ],
+        [
+          "subscriptionReads",
+          [
+            "FetchInvoice",
+            "ListUsageEvents"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "r.hoffman",
+        "s.oduya",
+        "t.chen",
+        "u.martinez",
+        "v.eriksson",
+        "w.patel",
+        "x.nakamura",
+        "y.brown",
+        "z.kowalczyk",
+        "a.diallo",
+        "b.russo",
+        "c.tran",
+        "d.andersen",
+        "e.osei",
+        "f.kapoor",
+        "g.silva"
+      ],
+      "team_ids": [
+        "billing-enterprise",
+        "billing-smb",
+        "billing-growth",
+        "billing-collections",
+        "billing-tax",
+        "billing-ops"
+      ],
+      "division_ids": [
+        "tenant-enterprise",
+        "tenant-smb",
+        "tenant-startup",
+        "tenant-nonprofit"
+      ],
+      "resource_ids": [
+        "sub-ent-001",
+        "sub-ent-002",
+        "sub-smb-001",
+        "sub-smb-002",
+        "sub-startup-001",
+        "sub-startup-002",
+        "sub-trial-001",
+        "sub-annual-001",
+        "sub-monthly-001",
+        "sub-usage-001",
+        "sub-partner-001",
+        "sub-npo-001"
+      ],
+      "folder_ids": [
+        "period-2024-01",
+        "period-2024-06",
+        "period-2024-12",
+        "period-2025-01",
+        "period-2025-06",
+        "period-annual-2024"
+      ],
+      "vault_ids": [
+        "pmv-stripe",
+        "pmv-adyen",
+        "pmv-braintree",
+        "pmv-ach"
+      ],
+      "clearance_attr": "billing_clearance",
+      "limit_attr": "seat_limit",
+      "unit_attr": "product_line",
+      "regions_attr": "tax_jurisdictions",
+      "on_call_attr": "is_billing_contact",
+      "classified_attr": "is_pci_scoped",
+      "sensitivity_attr": "financial_sensitivity",
+      "owner_attr": "account_owner",
+      "absent_attr": "is_churned",
+      "context_flag": "payment_verified",
+      "context_amount": "invoice_amount_usd",
+      "region_values": [
+        "NA",
+        "EU",
+        "APAC",
+        "LATAM"
+      ],
+      "unit_values": [
+        "core-platform",
+        "analytics",
+        "integrations",
+        "support-tier"
+      ]
+    },
+    {
+      "name": "code_hosting",
+      "principal_type": "Developer",
+      "team_type": "EngineeringTeam",
+      "division_type": "Organization",
+      "resource_type": "Repository",
+      "folder_type": "Namespace",
+      "vault_type": "SecretRegistry",
+      "extra_types": [
+        "pipeline_run",
+        "branch_protection",
+        "runner_pool",
+        "release_artifact",
+        "webhook_endpoint",
+        "code_review"
+      ],
+      "role_names": [
+        "branch_protector",
+        "release_publisher",
+        "pipeline_trigger",
+        "runner_registrar",
+        "code_reviewer",
+        "repo_archiver",
+        "secret_injector",
+        "merge_gatekeeper",
+        "fork_manager",
+        "deploy_approver"
+      ],
+      "action_groups": [
+        [
+          "repoMutations",
+          [
+            "ForcePush",
+            "MergePullRequest",
+            "DeleteBranch",
+            "TriggerRelease"
+          ]
+        ],
+        [
+          "repoReads",
+          [
+            "CloneRepo",
+            "FetchPipelineLogs"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "l.kim",
+        "m.okonkwo",
+        "n.petrov",
+        "o.garcia",
+        "p.tanaka",
+        "q.hassan",
+        "r.mueller",
+        "s.johansson",
+        "t.ali",
+        "u.ferreira",
+        "v.ivanova",
+        "w.osei",
+        "x.reyes",
+        "y.novak",
+        "z.santos",
+        "a.berg"
+      ],
+      "team_ids": [
+        "team-backend",
+        "team-frontend",
+        "team-platform",
+        "team-mobile",
+        "team-security",
+        "team-data"
+      ],
+      "division_ids": [
+        "org-acme",
+        "org-globex",
+        "org-initech",
+        "org-umbrella"
+      ],
+      "resource_ids": [
+        "repo-api-core",
+        "repo-web-app",
+        "repo-mobile-ios",
+        "repo-mobile-android",
+        "repo-infra-tf",
+        "repo-data-pipeline",
+        "repo-auth-service",
+        "repo-billing-svc",
+        "repo-docs",
+        "repo-sdk-python",
+        "repo-sdk-js",
+        "repo-ci-templates"
+      ],
+      "folder_ids": [
+        "ns-production",
+        "ns-staging",
+        "ns-experimental",
+        "ns-archived",
+        "ns-forks",
+        "ns-mirrors"
+      ],
+      "vault_ids": [
+        "sreg-prod-tokens",
+        "sreg-ci-keys",
+        "sreg-deploy-certs",
+        "sreg-signing-keys"
+      ],
+      "clearance_attr": "code_clearance",
+      "limit_attr": "storage_quota_gb",
+      "unit_attr": "engineering_unit",
+      "regions_attr": "allowed_runner_regions",
+      "on_call_attr": "is_release_captain",
+      "classified_attr": "is_embargoed_repo",
+      "sensitivity_attr": "ip_sensitivity",
+      "owner_attr": "repo_maintainer",
+      "absent_attr": "is_deprovisioned",
+      "context_flag": "signed_commit_verified",
+      "context_amount": "diff_line_count",
+      "region_values": [
+        "US-W",
+        "EU-C",
+        "AP-NE",
+        "SA-E"
+      ],
+      "unit_values": [
+        "platform-eng",
+        "product-eng",
+        "security-eng",
+        "data-eng"
+      ]
+    },
+    {
+      "name": "iot_fleet",
+      "principal_type": "FleetOperator",
+      "team_type": "FieldTeam",
+      "division_type": "Region",
+      "resource_type": "Device",
+      "folder_type": "Site",
+      "vault_type": "CertificateVault",
+      "extra_types": [
+        "firmware_channel",
+        "gateway_cluster",
+        "telemetry_stream",
+        "alert_rule",
+        "ota_package",
+        "device_group"
+      ],
+      "role_names": [
+        "firmware_pusher",
+        "cert_revoker",
+        "telemetry_subscriber",
+        "config_deployer",
+        "site_supervisor",
+        "gateway_registrar",
+        "alert_configurator",
+        "ota_approver",
+        "device_commissioner",
+        "fleet_auditor"
+      ],
+      "action_groups": [
+        [
+          "deviceMutations",
+          [
+            "PushFirmware",
+            "RebootDevice",
+            "RevokeDeviceCert",
+            "UpdateDeviceConfig"
+          ]
+        ],
+        [
+          "deviceReads",
+          [
+            "PollTelemetry",
+            "FetchDiagnostics"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "j.okafor",
+        "k.lindqvist",
+        "l.castillo",
+        "m.yamamoto",
+        "n.dubois",
+        "o.walsh",
+        "p.mbeki",
+        "q.rossi",
+        "r.park",
+        "s.kowalski",
+        "t.alves",
+        "u.sheikh",
+        "v.larsson",
+        "w.hoffman",
+        "x.oduya",
+        "y.eriksson"
+      ],
+      "team_ids": [
+        "field-north",
+        "field-south",
+        "field-east",
+        "field-west",
+        "field-offshore",
+        "field-remote"
+      ],
+      "division_ids": [
+        "region-emea",
+        "region-amer",
+        "region-apac",
+        "region-mena"
+      ],
+      "resource_ids": [
+        "dev-gw-001",
+        "dev-gw-002",
+        "dev-sensor-001",
+        "dev-sensor-002",
+        "dev-sensor-003",
+        "dev-actuator-001",
+        "dev-actuator-002",
+        "dev-plc-001",
+        "dev-plc-002",
+        "dev-edge-001",
+        "dev-edge-002",
+        "dev-cam-001"
+      ],
+      "folder_ids": [
+        "site-plant-alpha",
+        "site-plant-beta",
+        "site-depot-01",
+        "site-offshore-rig1",
+        "site-substation-a",
+        "site-warehouse-03"
+      ],
+      "vault_ids": [
+        "certv-prod",
+        "certv-staging",
+        "certv-ota",
+        "certv-revoked"
+      ],
+      "clearance_attr": "ops_clearance",
+      "limit_attr": "firmware_rollout_limit",
+      "unit_attr": "asset_class",
+      "regions_attr": "deployment_regions",
+      "on_call_attr": "is_shift_lead",
+      "classified_attr": "is_critical_infrastructu",
+      "sensitivity_attr": "safety_sensitivity",
+      "owner_attr": "asset_custodian",
+      "absent_attr": "is_decommissioned",
+      "context_flag": "maintenance_window_activ",
+      "context_amount": "affected_device_count",
+      "region_values": [
+        "EU-N",
+        "AM-C",
+        "AP-S",
+        "ME-W"
+      ],
+      "unit_values": [
+        "heavy-industry",
+        "energy-grid",
+        "logistics",
+        "smart-building"
+      ]
+    },
+    {
+      "name": "media_studio",
+      "principal_type": "CreativePrincipal",
+      "team_type": "ProductionCrew",
+      "division_type": "Studio",
+      "resource_type": "Cut",
+      "folder_type": "Show",
+      "vault_type": "LicensingVault",
+      "extra_types": [
+        "dailies_reel",
+        "vfx_shot",
+        "audio_mix",
+        "color_grade",
+        "distribution_package",
+        "screening_room"
+      ],
+      "role_names": [
+        "dailies_ingestor",
+        "cut_approver",
+        "master_exporter",
+        "watermark_applicator",
+        "vfx_compositor",
+        "color_grader",
+        "rights_clearance_agent",
+        "distribution_packager",
+        "screening_scheduler",
+        "content_archivist"
+      ],
+      "action_groups": [
+        [
+          "cutMutations",
+          [
+            "IngestDailies",
+            "ApproveCut",
+            "ExportMaster",
+            "ApplyWatermark"
+          ]
+        ],
+        [
+          "cutReads",
+          [
+            "StreamProxy",
+            "DownloadScript"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "a.osei",
+        "b.castillo",
+        "c.yamamoto",
+        "d.dubois",
+        "e.walsh",
+        "f.mbeki",
+        "g.rossi",
+        "h.park",
+        "i.kowalski",
+        "j.alves",
+        "k.sheikh",
+        "l.larsson",
+        "m.hoffman",
+        "n.oduya",
+        "o.eriksson",
+        "p.berg"
+      ],
+      "team_ids": [
+        "crew-editorial",
+        "crew-vfx",
+        "crew-sound",
+        "crew-color",
+        "crew-production",
+        "crew-distribution"
+      ],
+      "division_ids": [
+        "studio-drama",
+        "studio-documentary",
+        "studio-animation",
+        "studio-sports"
+      ],
+      "resource_ids": [
+        "cut-ep101-rough",
+        "cut-ep101-fine",
+        "cut-ep101-picture-lock",
+        "cut-ep102-rough",
+        "cut-ep102-fine",
+        "cut-ep103-rough",
+        "cut-pilot-rough",
+        "cut-pilot-fine",
+        "cut-trailer-v1",
+        "cut-trailer-v2",
+        "cut-recap-s1",
+        "cut-extended-cut"
+      ],
+      "folder_ids": [
+        "show-northlight",
+        "show-deepwater",
+        "show-ironveil",
+        "show-solarpeak",
+        "show-crownfall",
+        "show-mirrorgate"
+      ],
+      "vault_ids": [
+        "lv-theatrical",
+        "lv-streaming",
+        "lv-broadcast",
+        "lv-archive"
+      ],
+      "clearance_attr": "guild_clearance",
+      "limit_attr": "export_resolution_limit",
+      "unit_attr": "content_vertical",
+      "regions_attr": "distribution_territories",
+      "on_call_attr": "is_post_supervisor",
+      "classified_attr": "is_embargoed_content",
+      "sensitivity_attr": "content_sensitivity",
+      "owner_attr": "rights_holder",
+      "absent_attr": "is_wrap_completed",
+      "context_flag": "nda_signed",
+      "context_amount": "clip_duration_seconds",
+      "region_values": [
+        "NA",
+        "EU",
+        "APAC",
+        "LATAM"
+      ],
+      "unit_values": [
+        "scripted-drama",
+        "unscripted",
+        "animation",
+        "live-sports"
+      ]
+    },
+    {
+      "name": "supply_chain",
+      "principal_type": "FreightAgent",
+      "team_type": "LogisticsTeam",
+      "division_type": "FreightDivision",
+      "resource_type": "Shipment",
+      "folder_type": "ManifestFolder",
+      "vault_type": "CustomsVault",
+      "extra_types": [
+        "terminal",
+        "carrier_contract",
+        "bill_of_lading",
+        "freight_invoice",
+        "customs_declaration",
+        "port_authority"
+      ],
+      "role_names": [
+        "customs_broker",
+        "freight_forwarder",
+        "cargo_inspector",
+        "manifest_auditor",
+        "terminal_operator",
+        "carrier_liaison",
+        "hazmat_coordinator",
+        "trade_compliance_officer",
+        "shipment_dispatcher",
+        "port_controller"
+      ],
+      "action_groups": [
+        [
+          "shipmentWrite",
+          [
+            "CreateShipment",
+            "UpdateManifest",
+            "ClearCustoms",
+            "AssignCarrier"
+          ]
+        ],
+        [
+          "shipmentRead",
+          [
+            "TrackShipment",
+            "ViewManifest"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "r.okonkwo",
+        "l.vasquez",
+        "t.bergmann",
+        "s.nakamura",
+        "p.oduya",
+        "c.ferretti",
+        "m.kowalski",
+        "a.ibrahim",
+        "d.petrov",
+        "f.mensah",
+        "j.lindqvist",
+        "b.santos",
+        "n.chowdhury",
+        "e.volkov",
+        "g.adeyemi",
+        "h.castellanos"
+      ],
+      "team_ids": [
+        "ocean-freight-team",
+        "air-cargo-team",
+        "customs-clearance-team",
+        "last-mile-team",
+        "hazmat-team",
+        "cold-chain-team"
+      ],
+      "division_ids": [
+        "apac-freight-div",
+        "emea-freight-div",
+        "americas-freight-div",
+        "global-customs-div"
+      ],
+      "resource_ids": [
+        "shp-2024-001",
+        "shp-2024-002",
+        "shp-2024-003",
+        "shp-2024-004",
+        "shp-2024-005",
+        "shp-2024-006",
+        "shp-2024-007",
+        "shp-2024-008",
+        "shp-2024-009",
+        "shp-2024-010",
+        "shp-2024-011",
+        "shp-2024-012"
+      ],
+      "folder_ids": [
+        "manifest-q1-2024",
+        "manifest-q2-2024",
+        "manifest-q3-2024",
+        "manifest-q4-2024",
+        "hazmat-manifests",
+        "perishables-manifests"
+      ],
+      "vault_ids": [
+        "customs-vault-na",
+        "customs-vault-eu",
+        "customs-vault-apac",
+        "customs-vault-latam"
+      ],
+      "clearance_attr": "customs_clearance_level",
+      "limit_attr": "cargo_weight_limit",
+      "unit_attr": "freight_unit",
+      "regions_attr": "operating_regions",
+      "on_call_attr": "on_call_dispatcher",
+      "classified_attr": "restricted_cargo",
+      "sensitivity_attr": "cargo_sensitivity",
+      "owner_attr": "consignee_owner",
+      "absent_attr": "agent_absent",
+      "context_flag": "expedited_flag",
+      "context_amount": "declared_value",
+      "region_values": [
+        "NA",
+        "EU",
+        "APAC",
+        "LATAM"
+      ],
+      "unit_values": [
+        "ocean-freight",
+        "air-cargo",
+        "ground-transport",
+        "intermodal"
+      ]
+    },
+    {
+      "name": "insurance_claims",
+      "principal_type": "ClaimsAdjuster",
+      "team_type": "UnderwritingTeam",
+      "division_type": "InsuranceDivision",
+      "resource_type": "ClaimFile",
+      "folder_type": "PolicyFolder",
+      "vault_type": "ReserveVault",
+      "extra_types": [
+        "underwriting_policy",
+        "loss_reserve",
+        "subrogation_file",
+        "actuarial_report",
+        "fraud_alert",
+        "reinsurance_treaty"
+      ],
+      "role_names": [
+        "lead_adjuster",
+        "underwriter",
+        "claims_examiner",
+        "fraud_investigator",
+        "actuarial_analyst",
+        "reserve_controller",
+        "subrogation_specialist",
+        "catastrophe_coordinator",
+        "policy_auditor",
+        "reinsurance_analyst"
+      ],
+      "action_groups": [
+        [
+          "claimsWrite",
+          [
+            "SubmitClaim",
+            "UpdateReserve",
+            "ApproveSettlement",
+            "DenyClaimRequest"
+          ]
+        ],
+        [
+          "claimsRead",
+          [
+            "ReviewClaim",
+            "AuditPolicy"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "w.ostrowski",
+        "v.ramirez",
+        "k.thornton",
+        "i.nwosu",
+        "q.hartmann",
+        "z.petrakis",
+        "u.yamamoto",
+        "x.delacroix",
+        "o.eriksson",
+        "y.bhattacharya",
+        "a.mwangi",
+        "c.johansson",
+        "d.osei",
+        "f.korhonen",
+        "g.papadopoulos",
+        "h.tremblay"
+      ],
+      "team_ids": [
+        "property-claims-team",
+        "liability-claims-team",
+        "auto-claims-team",
+        "life-claims-team",
+        "reinsurance-team",
+        "fraud-investigation-team"
+      ],
+      "division_ids": [
+        "personal-lines-div",
+        "commercial-lines-div",
+        "specialty-lines-div",
+        "reinsurance-div"
+      ],
+      "resource_ids": [
+        "clm-2024-0001",
+        "clm-2024-0002",
+        "clm-2024-0003",
+        "clm-2024-0004",
+        "clm-2024-0005",
+        "clm-2024-0006",
+        "clm-2024-0007",
+        "clm-2024-0008",
+        "clm-2024-0009",
+        "clm-2024-0010",
+        "clm-2024-0011",
+        "clm-2024-0012"
+      ],
+      "folder_ids": [
+        "auto-policies-2024",
+        "property-policies-2024",
+        "liability-policies-2024",
+        "life-policies-2024",
+        "specialty-policies-2024",
+        "archived-policies-2023"
+      ],
+      "vault_ids": [
+        "reserve-vault-personal",
+        "reserve-vault-commercial",
+        "reserve-vault-specialty",
+        "reserve-vault-reinsurance"
+      ],
+      "clearance_attr": "adjuster_authority_level",
+      "limit_attr": "reserve_limit",
+      "unit_attr": "insurance_unit",
+      "regions_attr": "licensed_regions",
+      "on_call_attr": "on_call_adjuster",
+      "classified_attr": "litigation_hold",
+      "sensitivity_attr": "claim_sensitivity",
+      "owner_attr": "policy_holder",
+      "absent_attr": "adjuster_absent",
+      "context_flag": "catastrophe_flag",
+      "context_amount": "claim_amount",
+      "region_values": [
+        "NA",
+        "EU",
+        "APAC",
+        "LATAM"
+      ],
+      "unit_values": [
+        "personal-lines",
+        "commercial-lines",
+        "specialty-lines",
+        "reinsurance"
+      ]
+    },
+    {
+      "name": "legal_discovery",
+      "principal_type": "LegalCounsel",
+      "team_type": "DiscoveryTeam",
+      "division_type": "LegalDivision",
+      "resource_type": "DiscoveryMatter",
+      "folder_type": "ProductionFolder",
+      "vault_type": "PrivilegeVault",
+      "extra_types": [
+        "privilege_log",
+        "deposition_transcript",
+        "court_filing",
+        "evidence_custodian",
+        "legal_hold_notice",
+        "expert_report"
+      ],
+      "role_names": [
+        "lead_counsel",
+        "privilege_reviewer",
+        "discovery_coordinator",
+        "forensic_analyst",
+        "brief_drafter",
+        "outside_counsel",
+        "paralegal_specialist",
+        "e_discovery_technician",
+        "litigation_strategist",
+        "court_liaison"
+      ],
+      "action_groups": [
+        [
+          "discoveryWrite",
+          [
+            "CreateMatter",
+            "TagPrivilege",
+            "ProduceDocuments",
+            "FileBrief"
+          ]
+        ],
+        [
+          "discoveryRead",
+          [
+            "ReviewProduction",
+            "SearchPrivilegeLog"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "s.whitfield",
+        "t.nakagawa",
+        "u.okonkwo",
+        "v.steinberg",
+        "w.delacourt",
+        "x.patel",
+        "y.sorensen",
+        "z.abramowitz",
+        "a.oyelaran",
+        "b.kowalczyk",
+        "c.mcdermott",
+        "d.hashimoto",
+        "e.nkrumah",
+        "f.bergstrom",
+        "g.castellano",
+        "h.devereux"
+      ],
+      "team_ids": [
+        "litigation-support-team",
+        "privilege-review-team",
+        "production-team",
+        "brief-writing-team",
+        "forensics-team",
+        "outside-counsel-team"
+      ],
+      "division_ids": [
+        "corporate-litigation-div",
+        "regulatory-div",
+        "ip-litigation-div",
+        "employment-law-div"
+      ],
+      "resource_ids": [
+        "matter-2024-alpha",
+        "matter-2024-beta",
+        "matter-2024-gamma",
+        "matter-2024-delta",
+        "matter-2024-epsilon",
+        "matter-2024-zeta",
+        "matter-2024-eta",
+        "matter-2024-theta",
+        "matter-2024-iota",
+        "matter-2024-kappa",
+        "matter-2024-lambda",
+        "matter-2024-mu"
+      ],
+      "folder_ids": [
+        "production-set-001",
+        "production-set-002",
+        "production-set-003",
+        "production-set-004",
+        "rolling-production-005",
+        "final-production-006"
+      ],
+      "vault_ids": [
+        "privilege-vault-atty-client",
+        "privilege-vault-work-product",
+        "privilege-vault-common-interes",
+        "privilege-vault-trade-secret"
+      ],
+      "clearance_attr": "matter_clearance_level",
+      "limit_attr": "document_review_limit",
+      "unit_attr": "legal_unit",
+      "regions_attr": "jurisdiction_regions",
+      "on_call_attr": "on_call_counsel",
+      "classified_attr": "highly_confidential",
+      "sensitivity_attr": "privilege_sensitivity",
+      "owner_attr": "matter_owner",
+      "absent_attr": "counsel_absent",
+      "context_flag": "litigation_hold_flag",
+      "context_amount": "document_count",
+      "region_values": [
+        "NA",
+        "EU",
+        "APAC",
+        "LATAM"
+      ],
+      "unit_values": [
+        "corporate-lit",
+        "regulatory",
+        "ip-litigation",
+        "employment-law"
+      ]
+    },
+    {
+      "name": "research_lab",
+      "principal_type": "Researcher",
+      "team_type": "LabTeam",
+      "division_type": "ResearchDivision",
+      "resource_type": "Protocol",
+      "folder_type": "DatasetFolder",
+      "vault_type": "SpecimenVault",
+      "extra_types": [
+        "lab_notebook",
+        "instrument_log",
+        "reagent_inventory",
+        "ethics_approval",
+        "sequencing_run",
+        "clinical_trial_arm"
+      ],
+      "role_names": [
+        "principal_investigator",
+        "lab_technician",
+        "data_steward",
+        "biosafety_officer",
+        "instrument_custodian",
+        "protocol_auditor",
+        "clinical_coordinator",
+        "bioinformatics_analyst",
+        "regulatory_affairs_scien",
+        "lab_director"
+      ],
+      "action_groups": [
+        [
+          "labWrite",
+          [
+            "CreateProtocol",
+            "RecordObservation",
+            "CalibrateInstrument",
+            "AnnotateDataset"
+          ]
+        ],
+        [
+          "labRead",
+          [
+            "QueryDataset",
+            "ViewNotebook"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "a.oduya",
+        "b.lindstrom",
+        "c.watanabe",
+        "d.krishnamurthy",
+        "e.szabo",
+        "f.osei-bonsu",
+        "g.petrov",
+        "h.andersen",
+        "i.ferreira",
+        "j.nguyen",
+        "k.mueller",
+        "l.ibrahim",
+        "m.svensson",
+        "n.chakraborty",
+        "o.fitzgerald",
+        "p.yamada"
+      ],
+      "team_ids": [
+        "genomics-team",
+        "proteomics-team",
+        "particle-physics-team",
+        "bioinformatics-team",
+        "clinical-trials-team",
+        "materials-science-team"
+      ],
+      "division_ids": [
+        "molecular-biology-div",
+        "physics-div",
+        "computational-science-div",
+        "clinical-research-div"
+      ],
+      "resource_ids": [
+        "proto-gen-001",
+        "proto-gen-002",
+        "proto-prot-001",
+        "proto-prot-002",
+        "proto-phys-001",
+        "proto-phys-002",
+        "proto-clin-001",
+        "proto-clin-002",
+        "proto-mat-001",
+        "proto-mat-002",
+        "proto-bio-001",
+        "proto-bio-002"
+      ],
+      "folder_ids": [
+        "dataset-genomics-2024",
+        "dataset-proteomics-2024",
+        "dataset-physics-2024",
+        "dataset-clinical-2024",
+        "dataset-materials-2024",
+        "dataset-bioinformatics-2024"
+      ],
+      "vault_ids": [
+        "specimen-vault-cryo",
+        "specimen-vault-bsl3",
+        "specimen-vault-radioactive",
+        "specimen-vault-controlled"
+      ],
+      "clearance_attr": "biosafety_clearance_leve",
+      "limit_attr": "sample_quantity_limit",
+      "unit_attr": "research_unit",
+      "regions_attr": "facility_regions",
+      "on_call_attr": "on_call_researcher",
+      "classified_attr": "export_controlled",
+      "sensitivity_attr": "data_sensitivity",
+      "owner_attr": "principal_investigator",
+      "absent_attr": "researcher_absent",
+      "context_flag": "irb_approved_flag",
+      "context_amount": "sample_count",
+      "region_values": [
+        "NA",
+        "EU",
+        "APAC",
+        "LATAM"
+      ],
+      "unit_values": [
+        "genomics",
+        "proteomics",
+        "particle-physics",
+        "clinical-trials"
+      ]
+    },
+    {
+      "name": "telecom_network",
+      "principal_type": "NetworkEngineer",
+      "team_type": "ProvisioningTeam",
+      "division_type": "NetworkDivision",
+      "resource_type": "Circuit",
+      "folder_type": "TowerFolder",
+      "vault_type": "SubscriberVault",
+      "extra_types": [
+        "spectrum_license",
+        "tower_lease",
+        "subscriber_profile",
+        "network_slice",
+        "peering_agreement",
+        "roaming_contract"
+      ],
+      "role_names": [
+        "circuit_provisioner",
+        "radio_frequency_engineer",
+        "noc_operator",
+        "spectrum_analyst",
+        "fiber_technician",
+        "subscriber_account_manag",
+        "network_architect",
+        "peering_coordinator",
+        "tower_site_manager",
+        "wholesale_account_handle"
+      ],
+      "action_groups": [
+        [
+          "networkWrite",
+          [
+            "ProvisionCircuit",
+            "ConfigureTower",
+            "ActivateSubscriber",
+            "AllocateSpectrum"
+          ]
+        ],
+        [
+          "networkRead",
+          [
+            "MonitorCircuit",
+            "AuditSubscriberProfile"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "r.nkosi",
+        "s.johansson",
+        "t.mehrotra",
+        "u.fitzgerald",
+        "v.okonkwo",
+        "w.tanaka",
+        "x.hernandez",
+        "y.petrov",
+        "z.mensah",
+        "a.lindqvist",
+        "b.chakraborty",
+        "c.volkov",
+        "d.adeyemi",
+        "e.kowalski",
+        "f.santos",
+        "g.bergmann"
+      ],
+      "team_ids": [
+        "core-network-team",
+        "radio-access-team",
+        "fiber-provisioning-team",
+        "subscriber-ops-team",
+        "spectrum-management-team",
+        "noc-team"
+      ],
+      "division_ids": [
+        "wireline-div",
+        "wireless-div",
+        "enterprise-services-div",
+        "wholesale-div"
+      ],
+      "resource_ids": [
+        "ckt-fiber-001",
+        "ckt-fiber-002",
+        "ckt-fiber-003",
+        "ckt-fiber-004",
+        "ckt-wireless-001",
+        "ckt-wireless-002",
+        "ckt-wireless-003",
+        "ckt-wireless-004",
+        "ckt-enterprise-001",
+        "ckt-enterprise-002",
+        "ckt-wholesale-001",
+        "ckt-wholesale-002"
+      ],
+      "folder_ids": [
+        "tower-cluster-na-east",
+        "tower-cluster-na-west",
+        "tower-cluster-eu-central",
+        "tower-cluster-apac-south",
+        "tower-cluster-latam-north",
+        "tower-cluster-apac-east"
+      ],
+      "vault_ids": [
+        "subscriber-vault-consumer",
+        "subscriber-vault-enterprise",
+        "subscriber-vault-wholesale",
+        "subscriber-vault-roaming"
+      ],
+      "clearance_attr": "network_access_clearance",
+      "limit_attr": "bandwidth_limit",
+      "unit_attr": "network_unit",
+      "regions_attr": "service_regions",
+      "on_call_attr": "on_call_engineer",
+      "classified_attr": "lawful_intercept_flag",
+      "sensitivity_attr": "subscriber_sensitivity",
+      "owner_attr": "circuit_owner",
+      "absent_attr": "engineer_absent",
+      "context_flag": "maintenance_window_flag",
+      "context_amount": "provisioned_bandwidth",
+      "region_values": [
+        "NA",
+        "EU",
+        "APAC",
+        "LATAM"
+      ],
+      "unit_values": [
+        "wireline",
+        "wireless",
+        "enterprise-services",
+        "wholesale"
+      ]
+    },
+    {
+      "name": "gov_licensing",
+      "principal_type": "PermitOfficer",
+      "team_type": "InspectionTeam",
+      "division_type": "AgencyDivision",
+      "resource_type": "PermitApplication",
+      "folder_type": "InspectionFolder",
+      "vault_type": "AppealVault",
+      "extra_types": [
+        "zoning_variance",
+        "code_violation_notice",
+        "occupancy_certificate",
+        "environmental_impact_rep",
+        "license_renewal",
+        "public_hearing_record"
+      ],
+      "role_names": [
+        "permit_issuer",
+        "field_inspector",
+        "zoning_examiner",
+        "code_enforcement_officer",
+        "environmental_reviewer",
+        "appeals_hearing_officer",
+        "licensing_auditor",
+        "fee_assessor",
+        "public_notifier",
+        "compliance_monitor"
+      ],
+      "action_groups": [
+        [
+          "permitWrite",
+          [
+            "IssuePermit",
+            "ScheduleInspection",
+            "RecordViolation",
+            "ProcessAppeal"
+          ]
+        ],
+        [
+          "permitRead",
+          [
+            "ReviewApplication",
+            "AuditInspectionRecord"
+          ]
+        ]
+      ],
+      "principal_ids": [
+        "t.oduya",
+        "u.kowalski",
+        "v.nakamura",
+        "w.ferreira",
+        "x.johansson",
+        "y.mensah",
+        "z.petrov",
+        "a.fitzgerald",
+        "b.yamamoto",
+        "c.hernandez",
+        "d.lindqvist",
+        "e.nkosi",
+        "f.chakraborty",
+        "g.volkov",
+        "h.santos",
+        "i.bergmann"
+      ],
+      "team_ids": [
+        "building-inspection-team",
+        "fire-safety-team",
+        "environmental-compliance-team",
+        "zoning-review-team",
+        "health-licensing-team",
+        "business-licensing-team"
+      ],
+      "division_ids": [
+        "planning-div",
+        "public-safety-div",
+        "environmental-div",
+        "revenue-licensing-div"
+      ],
+      "resource_ids": [
+        "prmt-bld-2024-001",
+        "prmt-bld-2024-002",
+        "prmt-bld-2024-003",
+        "prmt-bld-2024-004",
+        "prmt-fire-2024-001",
+        "prmt-fire-2024-002",
+        "prmt-env-2024-001",
+        "prmt-env-2024-002",
+        "prmt-hlth-2024-001",
+        "prmt-hlth-2024-002",
+        "prmt-biz-2024-001",
+        "prmt-biz-2024-002"
+      ],
+      "folder_ids": [
+        "inspections-q1-2024",
+        "inspections-q2-2024",
+        "inspections-q3-2024",
+        "inspections-q4-2024",
+        "fire-safety-inspections-2024",
+        "environmental-inspections-2024"
+      ],
+      "vault_ids": [
+        "appeal-vault-building",
+        "appeal-vault-environmental",
+        "appeal-vault-health",
+        "appeal-vault-business"
+      ],
+      "clearance_attr": "officer_authority_level",
+      "limit_attr": "fee_waiver_limit",
+      "unit_attr": "agency_unit",
+      "regions_attr": "jurisdiction_districts",
+      "on_call_attr": "on_call_inspector",
+      "classified_attr": "enforcement_action_flag",
+      "sensitivity_attr": "applicant_sensitivity",
+      "owner_attr": "permit_applicant",
+      "absent_attr": "officer_absent",
+      "context_flag": "expedited_review_flag",
+      "context_amount": "permit_fee_amount",
+      "region_values": [
+        "NA",
+        "EU",
+        "APAC",
+        "LATAM"
+      ],
+      "unit_values": [
+        "planning",
+        "public-safety",
+        "environmental",
+        "revenue-licensing"
+      ]
+    }
+  ]
+}

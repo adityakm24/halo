@@ -16,7 +16,7 @@
 set -eu
 
 OUT="${HALO_FT_OUT:-${TMPDIR:-/tmp}/ft_cyber_auth}"
-SPLIT="${HALO_EVAL_SPLIT:-heldout}"
+SPLIT="${HALO_EVAL_SPLIT:-heldout,eval}"
 BUDGET="${HALO_EVAL_MAX_TOKENS:-8192}"
 SEEDS="${HALO_EVAL_SEEDS:-3}"
 
