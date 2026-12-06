@@ -86,13 +86,13 @@ def upload_model(hf_token: str, private: bool = True) -> str:
 
     api = HfApi(token=hf_token)
     api.create_repo(MODEL_REPO, repo_type="model", private=private, exist_ok=True)
-    model_dir = Path("/cache/models/qwen3-4b-cyber-auth-halo-v10b")
+    model_dir = Path("/cache/models/qwen3-4b-cyber-auth-halo-v12")
     (model_dir / "README.md").write_text(MODEL_CARD)
     api.upload_folder(
         folder_path=str(model_dir),
         repo_id=MODEL_REPO,
         repo_type="model",
-        commit_message="Upload v10b champion: sft_v9 (r=128) + WC Offline GRPO v10 (kl=0.04, 269 groups) — 85.26% pooled OpenFGA, 88.5% heldout, 82.1% eval, 53.0% unseen Cedar, 97.5% Gauntlet",
+        commit_message="Upload final v12 champion: sft_v9 (r=128) + WC GRPO v10 + WC GRPO v12 (86.1% pooled OpenFGA, 90.6% heldout, 53.7% unseen Cedar, 70.0% AP, 95.0% Gauntlet)",
     )
     # Also upload the Offline GRPO rollout dataset to the dataset repo
     api.create_repo(DATASET_REPO, repo_type="dataset", private=private, exist_ok=True)
@@ -110,6 +110,8 @@ def upload_model(hf_token: str, private: bool = True) -> str:
         ("/cache/run/data/offline_grpo_v9.wc_report.json", "train/offline_grpo_v9.wc_report.json"),
         ("/cache/run/data/offline_grpo_v10.jsonl", "train/offline_grpo_v10.jsonl"),
         ("/cache/run/data/offline_grpo_v10.wc_report.json", "train/offline_grpo_v10.wc_report.json"),
+        ("/cache/run/data/offline_grpo_v12.jsonl", "train/offline_grpo_v12.jsonl"),
+        ("/cache/run/data/offline_grpo_v12.wc_report.json", "train/offline_grpo_v12.wc_report.json"),
         ("/cache/run/data/whitecircle_sync.txt", "train/whitecircle_sync.txt"),
     ]:
         p = Path(rel)

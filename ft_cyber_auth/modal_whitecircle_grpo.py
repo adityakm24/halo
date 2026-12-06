@@ -217,11 +217,15 @@ def rollout(
     max_synth_openfga: int = 400,
     max_cedar: int = 150,
     max_verdicts: int = 400,
+    max_synth_cedar: int = 0,
     verdict_format: str = "dsl",
     include_system_prompt: bool = True,
+    hf_token: str = "",
     seed: int = 0,
 ) -> dict[str, Any]:
-    """Samples 8 completions/prompt from the SFT/GRPO policy on shipped + synthetic OpenFGA + verdict tasks."""
+    """Samples 8 completions/prompt from the SFT/GRPO policy on shipped + synthetic OpenFGA + verdict + Cedar tasks."""
+    if hf_token:
+        os.environ["HF_TOKEN"] = hf_token
     sys.path.insert(0, "/root")
     from ft_cyber_auth.balance import _extract_single_check_verdicts
     from ft_cyber_auth.reward import score_answer
@@ -279,6 +283,12 @@ def rollout(
                     "answer": cr["prompt"][-1]["content"],
                 }
             )
+
+    synth_cedar_path = Path("/cache/synthetic/cedar/tasks.jsonl")
+    if synth_cedar_path.exists() and max_synth_cedar > 0:
+        sc_rows = [json.loads(l) for l in synth_cedar_path.read_text().splitlines() if l.strip()]
+        rng.shuffle(sc_rows)
+        selected.extend(sc_rows[:max_synth_cedar])
 
     log = Path("/tmp/vllm_rollout.log")
     cmd = [
@@ -457,12 +467,18 @@ def main(
     region: str = "us",
     max_synth: int = 400,
     max_verdicts: int = 400,
+    max_synth_cedar: int = 0,
     verdict_format: str = "dsl",
     in_path: str = "/cache/run/data/offline_grpo_v6_raw.jsonl",
     out_path: str = "/cache/run/data/offline_grpo_v6.jsonl",
     max_wc_groups: int = 200,
 ) -> None:
     env = _load_local_env()
+    tok = os.environ.get("HF_TOKEN", "").strip()
+    if not tok:
+        tp = Path.home() / ".cache" / "huggingface" / "token"
+        if tp.exists():
+            tok = tp.read_text().strip()
     if action == "sync-policies":
         sync_policies.remote(env["WHITECIRCLE_API_KEY"], env["WHITECIRCLE_ENVIRONMENT_ID"], region)
     elif action == "wc-probe":
@@ -476,7 +492,9 @@ def main(
             out_path=out_path,
             max_synth_openfga=max_synth,
             max_verdicts=max_verdicts,
+            max_synth_cedar=max_synth_cedar,
             verdict_format=verdict_format,
+            hf_token=tok,
         )
     elif action == "wc-score":
         wc_score_rollouts.remote(

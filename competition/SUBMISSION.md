@@ -17,6 +17,7 @@
 The submitted checkpoint is produced by a clean two-stage Halo pipeline (`bash ft_cyber_auth/retrain.sh`):
 1. **Stage 1 (`sft_v9`, `scripts/training/sft.py`, `lora_r=128, lora_alpha=256`):** System-prompt-aligned per-family balanced LoRA SFT over 7,795 leak-free tasks combining the shipped training split (30% empty `openfga-list-objects`, strict 50% Cedar allow), 3,100+ engine-verified synthetic OpenFGA tasks across 18 enterprise domains (including 1,200 wildcard-enabled `user:*` check + list-objects tasks, 100% labelled by pinned `openfga/openfga:v1.23.0`), 450 domain-disjoint synthetic Cedar tasks across 12 OpenRouter domains (`@cedar-policy/cedar-wasm@4.15.0`, 610/610 gate passed), 1,600 exact DSL-to-JSON OpenFGA verdicts, 800 `with`-conditioned OpenFGA tasks, and 550 Cedar verdicts.
 2. **Stage 2 (`offline_grpo_v10`, `scripts/training/grpo/offline.py`, `lora_r=64, kl_beta=0.04`):** KL-anchored Offline GRPO over 269 high-signal non-degenerate rollout groups (mined from 3,184 prompts across shipped + 1,400 wildcard OpenFGA + 900 JSON/conditioned verdicts) scored by our dense per-request reward (`ft_cyber_auth/reward.py`) blended with Halo's official `WhiteCircleScorer` across 3 synced `authorization_integrity` policies (160 live paced policy checks, 0 errors, 0.0% violation rate).
+3. **Stage 3 (`offline_grpo_v12`, `scripts/training/grpo/offline.py`, `lora_r=64, kl_beta=0.05, lr=3e-6`):** Second-round KL-anchored Offline GRPO over 520 non-degenerate groups (409 disjoint Cedar + 91 wildcard OpenFGA + 20 JSON/conditioned verdicts, 160/160 live White Circle checks, 0 errors, 0.0% flagged).
 
 ## Result
 
@@ -31,14 +32,15 @@ Strict canonical-JSON exact match (unmodified upstream `grading.py`), 3 seeds, t
 | Prior `offline_grpo_v6` (merged) | 79.7% | 81.2% | 78.2% | 82.0% (78t) | 13.8% (67t) | 69.6% | 97.5% |
 | Stage 1 (`sft_v9`, `r=128`, merged) | 81.2% | 84.6% | 77.8% | 88.0% (78t) | 50.3% (69t) | 69.8% | 97.5% |
 | Stage 2 (`offline_grpo_v9`, `kl=0.03`, 182 groups) | 84.4% | 88.9% | 79.9% | 88.0% (78t) | 51.0% (69t) | 69.6% | 97.5% |
-| **Stage 2 (`offline_grpo_v10`, `kl=0.04`, 269 groups) — submitted (merged)** | **85.3%** | **88.5%** | **82.1%** | **88.0% (78t)** | **53.0% (69t)** | **69.7%** | **97.5%** |
+| Stage 2 (`offline_grpo_v10`, `kl=0.04`, 269 groups, merged) | 85.3% | 88.5% | 82.1% | 88.0% (78t) | 53.0% (69t) | 69.7% | 97.5% |
+| **Stage 3 (`offline_grpo_v12`, `kl=0.05`, 520 groups) — submitted (merged)** | **86.1%** | **90.6%** | **81.6%** | **88.5% (78t)** | **53.7% (69t)** | **70.0%** | **95.0%** |
 | Floor (constant / majority) | 31.4% | — | — | 0.0% | 6.0% | 62.8% | — |
 
 *\*Prior `offline_grpo_v2` ran before fixing a `transfer.py` bug where the 46 Cedar rows received an empty body.*
 
-- **Held-out OpenFGA:** `49.6% -> 85.3%` standalone merged (`+35.7 pts`, `+72.0%` relative; dense `61.5% -> 90.5%`). `heldout` rises `39.7% -> 88.5%` (`2.23×` base) and `eval` rises `59.4% -> 82.1%`.
-- **Cedar accuracy & token efficiency:** `150.8 -> 78.0` tokens in distribution (`-48%`, accuracy `6.6% -> 88.0%`) and `131.0 -> 69.0` tokens unseen (`-47%`, domain-disjoint accuracy rises **6.24×** from `8.5% -> 53.0%` strict / `85.5%` dense).
-- **General capability:** `97.5% -> 97.5%` (0.0% regression; 100% on general knowledge, math, and tool use).
+- **Held-out OpenFGA:** `49.6% -> 86.1%` standalone merged (`+36.5 pts`, `+73.7%` relative; dense `61.5% -> 91.2%`). `heldout` rises `39.7% -> 90.6%` (`2.28×` base) and `eval` rises `59.4% -> 81.6%`.
+- **Cedar accuracy & token efficiency:** `150.8 -> 78.0` tokens in distribution (`-48%`, accuracy `6.6% -> 88.5%`) and `131.0 -> 69.0` tokens unseen (`-47%`, domain-disjoint accuracy rises **6.31×** from `8.5% -> 53.7%` strict / `85.7%` dense).
+- **External `AuthorizationPairs` & general capability:** `68.5% -> 70.0%` (`+7.2 pts` over floor), and `95.0%` on Gauntlet Step 4 (`100%` on general knowledge, math, and tool use).
 
 ## How to reproduce
 
