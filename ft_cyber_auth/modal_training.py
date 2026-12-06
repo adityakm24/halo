@@ -261,12 +261,14 @@ def dryrun_retrain(hf_token: str = "") -> dict:
     out = Path("/tmp/gauntlet_step7_dryrun")
     (out / "data").mkdir(parents=True, exist_ok=True)
     (out / "configs").mkdir(parents=True, exist_ok=True)
-    sft_p = hf_hub_download("adityakm24/cyber-auth-halo-dataset", "train/sft_balanced_v7.jsonl", repo_type="dataset")
-    grpo_p = hf_hub_download("adityakm24/cyber-auth-halo-dataset", "train/offline_grpo_v6.jsonl", repo_type="dataset")
+    sft_p = hf_hub_download("adityakm24/cyber-auth-halo-dataset", "train/sft_balanced_v9.jsonl", repo_type="dataset")
+    grpo1_p = hf_hub_download("adityakm24/cyber-auth-halo-dataset", "train/offline_grpo_v10.jsonl", repo_type="dataset")
+    grpo2_p = hf_hub_download("adityakm24/cyber-auth-halo-dataset", "train/offline_grpo_v12.jsonl", repo_type="dataset")
     (out / "data/sft.jsonl").write_text("\n".join(Path(sft_p).read_text().splitlines()[:32]) + "\n")
-    (out / "data/grpo.jsonl").write_text("\n".join(Path(grpo_p).read_text().splitlines()[:16]) + "\n")
+    (out / "data/grpo1.jsonl").write_text("\n".join(Path(grpo1_p).read_text().splitlines()[:16]) + "\n")
+    (out / "data/grpo2.jsonl").write_text("\n".join(Path(grpo2_p).read_text().splitlines()[:16]) + "\n")
 
-    sft_cfg = yaml.safe_load((Path(REPO) / "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v7.yaml").read_text())
+    sft_cfg = yaml.safe_load((Path(REPO) / "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-v9.yaml").read_text())
     sft_cfg.update(
         dataset=[str(out / "data/sft.jsonl")],
         output_dir=str(out / "ckpt_sft"),
@@ -276,16 +278,27 @@ def dryrun_retrain(hf_token: str = "") -> dict:
     )
     (out / "configs/sft.yaml").write_text(yaml.safe_dump(sft_cfg, sort_keys=False))
 
-    grpo_cfg = yaml.safe_load((Path(REPO) / "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v6.yaml").read_text())
-    grpo_cfg.update(
+    grpo1_cfg = yaml.safe_load((Path(REPO) / "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v10.yaml").read_text())
+    grpo1_cfg.update(
         model_name_or_path=str(out / "sft_merged"),
-        dataset=[str(out / "data/grpo.jsonl")],
-        output_dir=str(out / "ckpt_grpo"),
+        dataset=[str(out / "data/grpo1.jsonl")],
+        output_dir=str(out / "ckpt_grpo1"),
         max_steps=2,
         eval_strategy="no",
         report_to="none",
     )
-    (out / "configs/grpo.yaml").write_text(yaml.safe_dump(grpo_cfg, sort_keys=False))
+    (out / "configs/grpo1.yaml").write_text(yaml.safe_dump(grpo1_cfg, sort_keys=False))
+
+    grpo2_cfg = yaml.safe_load((Path(REPO) / "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v12.yaml").read_text())
+    grpo2_cfg.update(
+        model_name_or_path=str(out / "grpo1_merged"),
+        dataset=[str(out / "data/grpo2.jsonl")],
+        output_dir=str(out / "ckpt_grpo2"),
+        max_steps=2,
+        eval_strategy="no",
+        report_to="none",
+    )
+    (out / "configs/grpo2.yaml").write_text(yaml.safe_dump(grpo2_cfg, sort_keys=False))
 
     t0 = time.monotonic()
     for label, cmd in [
@@ -301,14 +314,26 @@ def dryrun_retrain(hf_token: str = "") -> dict:
                 f"{out}/sft_merged",
             ],
         ),
-        ("grpo_2step", ["python", "scripts/training/grpo/offline.py", str(out / "configs/grpo.yaml")]),
+        ("grpo1_2step", ["python", "scripts/training/grpo/offline.py", str(out / "configs/grpo1.yaml")]),
+        (
+            "merge_grpo1",
+            [
+                "python",
+                "scripts/after_training/merge_peft_adapters.py",
+                "--adapter_dir",
+                f"{out}/ckpt_grpo1/checkpoint-2",
+                "--output_dir",
+                f"{out}/grpo1_merged",
+            ],
+        ),
+        ("grpo2_2step", ["python", "scripts/training/grpo/offline.py", str(out / "configs/grpo2.yaml")]),
         (
             "merge_final",
             [
                 "python",
                 "scripts/after_training/merge_peft_adapters.py",
                 "--adapter_dir",
-                f"{out}/ckpt_grpo/checkpoint-2",
+                f"{out}/ckpt_grpo2/checkpoint-2",
                 "--output_dir",
                 f"{out}/final",
             ],
