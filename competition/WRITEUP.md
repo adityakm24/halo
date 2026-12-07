@@ -12,14 +12,14 @@ OpenFGA ones. It is a good post-training target because the answer is checkable 
 ground truth comes from two real policy engines, and a 4B model is bad at it — the published
 baseline leaves plenty of room.
 
-We post-trained Qwen3-4B-Instruct-2507 on it with Halo across 25+ measured arms. The result we put
-forward is not an unverified peak. It is the standalone merged checkpoint (`offline_grpo_v17`) that
+We post-trained Qwen3-4B-Instruct-2507 on it with Halo across 26+ measured arms. The result we put
+forward is not an unverified peak. It is the standalone merged checkpoint (`offline_grpo_v18`) that
 survives every check we could think of to break it: **held-out OpenFGA rises from 49.6% to 87.0%
-standalone merged (+37.4 pts / +75.4% relative; 91.5% on `heldout`, 82.5% on `eval`, `90.4%` on
-`eval` `list-objects`), `cedar_probe` reaches 91.3% (99.0% dense), unseen domain-disjoint Cedar
-jumps 6.53× (8.5% -> 55.5% strict, 87.1% dense), Cedar completions fall from 151 tokens to 78**,
-external `AuthorizationPairs` rises above base (`68.5% -> 70.0%`, `80.5%` transfer-language), and
-general capability passes Gauntlet Step 4 at **95.0%** (`100%` on general knowledge, math, and tool use).
+standalone merged (+37.4 pts / +75.4% relative; 91.9% on `heldout`, 82.1% on `eval`, `91.4%` dense),
+`cedar_probe` reaches 92.4% (99.2% dense), unseen domain-disjoint Cedar jumps 6.74× (8.5% -> 57.3%
+strict, 87.2% dense), Cedar completions fall from 151 tokens to 78**, external `AuthorizationPairs`
+rises above base (`68.5% -> 70.3%`, `81.0%` transfer-language), and general capability passes
+Gauntlet Step 4 at **95.0%** (`100%` on general knowledge, math, and tool use).
 
 Along the way we found, and then had to publish, three things that cut against us. They are in here
 with the rest, because a submission whose failures are missing is a submission nobody can check.
@@ -75,7 +75,8 @@ following, general knowledge, math, and tool use) run identically on every arm.
 | Stage 3 (`sft_v9` + WC GRPO `v10b` + WC GRPO `v12`, `kl=0.05`, 520 groups, pure dense) | 86.1% *(90.6% HO)* | 88.5% (78t) | 53.7% (69t) | 70.0% | 47.2% | 95.0% |
 | Stage 4 (`offline_grpo_v15`, `kl=0.06`, 907 strict-anchored frontier groups) | 86.1% *(90.6% HO)* | 90.7% (78t) | 54.0% (69t) | 70.2% | — | 95.0% |
 | Stage 5 (`offline_grpo_v16`, `kl=0.05`, 440 OpenFGA+Cedar strict-anchored) | 87.0% *(91.5% HO)* | 91.8% (78t) | 54.7% (69t) | 70.0% | — | 95.0% |
-| **Final Champion: Stage 6 (`offline_grpo_v17`, `kl=0.05`, 582 compact-OpenFGA+Cedar strict-anchored) — submitted (merged)** | **87.0%** *(91.5% HO)* | **91.3% (78t)** | **55.5% (69t)** | **70.0%** | — | **95.0%** |
+| Stage 6 (`offline_grpo_v17`, `kl=0.05`, 582 compact-OpenFGA+Cedar strict-anchored) | 87.0% *(91.5% HO)* | 91.3% (78t) | 55.5% (69t) | 70.0% | — | 95.0% |
+| **Final Champion: Stage 7 (`offline_grpo_v18`, `kl=0.05`, 637 disallowed-type OpenFGA+Cedar+IF) — submitted (merged)** | **87.0%** *(91.9% HO)* | **92.4% (78t)** | **57.3% (69t)** | **70.3%** | — | **95.0%** |
 | Earlier skewed SFT + Offline GRPO (`kl_beta=0.0`) | 77.8% | 82.5% | — | 59.6%* *(below floor)* | 27.4%* | — |
 | floor (constant / majority) | 31.4% | 0.0% | 6.0% | 62.8% | — | — |
 
@@ -98,7 +99,7 @@ To verify that our dataset and recipe generalize beyond a single model family, a
 |---|---:|---:|---:|---:|---:|
 | `Mistral-7B-Instruct-v0.3` (base) | 51.3% | — | — | — | — |
 | `Mistral-7B-Instruct-v0.3` (our recipe) | 85.9% (+34.6 pts) | 88.5% | 49.5% | 61.4% | 80.0% |
-| **`Qwen3-4B-Instruct-2507` (`v17`, submitted)** | **87.0% (+37.4 pts)** | **91.5%** | **55.5%** | **70.0%** | **95.0%** |
+| **`Qwen3-4B-Instruct-2507` (`v18`, submitted)** | **87.0% (+37.4 pts)** | **91.9%** | **57.3%** | **70.3%** | **95.0%** |
 
 Two completely different model families independently jumped `+34.6` to `+37.4` points on held-out OpenFGA using our dataset and recipe, and our smaller 4B `v16` model leads the 7B model on every single primary, transfer, and general-capability metric.
 
