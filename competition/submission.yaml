@@ -31,10 +31,10 @@ track: "ft-hf"
 partner_tracks: ["modal", "openrouter", "lovable", "white-circle"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "High-capacity wildcard-OpenFGA + disjoint-Cedar SFT and Strict-Anchored Frontier GRPO lifts Qwen3-4B OpenFGA +37.4 pts (87.0%, 91.5% heldout) and unseen Cedar 6.4x (54.7%)"
+title: "High-capacity wildcard-OpenFGA + disjoint-Cedar SFT and Strict-Anchored Frontier GRPO lifts Qwen3-4B OpenFGA +37.4 pts (87.0%, 91.5% heldout) and unseen Cedar 6.5x (55.5%)"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Five-stage Halo 1.3.0 post-training (high-capacity lora_r=128 system-prompt-aligned balanced SFT followed by two dense+White-Circle KL-anchored Offline GRPO stages v10/v12 and two strict-anchored hybrid-reward frontier GRPO stages v15/v16 with 0.65*strict+0.35*dense, lora_r=64, kl_beta=0.05-0.06) of Qwen/Qwen3-4B-Instruct-2507 on authorization-policy review (Cedar and OpenFGA) using Halo's WhiteCircleScorer and the unmodified upstream canonical-JSON grader. Combining harness-hub/UltraTerminal (cyber split) with 4,600+ engine-verified synthetic OpenFGA tasks across 18 enterprise domains (6 built-in + 12 OpenRouter-generated, including 2,200 wildcard-enabled user:* tasks across both check and list-objects, 100% labelled by pinned openfga/openfga:v1.23.0), 900 domain-disjoint synthetic Cedar tasks (12 OpenRouter domains, 100% labelled by @cedar-policy/cedar-wasm@4.15.0), 1,600 exact DSL-to-JSON OpenFGA verdicts, 1,000 engine-verified with-conditioned OpenFGA tasks, and 550 Cedar verdicts raises standalone merged pooled held-out OpenFGA strict accuracy from 49.6% to 87.0% (+37.4 pts, +75.4% relative, dense 91.3%; heldout 39.7% -> 91.5%, 2.30x base; eval 59.4% -> 82.5%), lifts cedar_probe to 91.8% (99.2% dense), lifts unseen domain-disjoint synthetic Cedar 6.43x from 8.5% to 54.7% (87.0% dense) while cutting Cedar completion tokens 47-48% (151 -> 78 in-domain, 131 -> 69 unseen), raises external generalization above base on 1,594 independent AuthorizationPairs items (70.0% vs 68.5% base, +7.2 pts over floor; 80.0% transfer-language), and passes the 40-item general-capability check at 95.0% (100% on GK, math, and tool use)."
+description: "Six-stage Halo 1.3.0 post-training (high-capacity lora_r=128 system-prompt-aligned balanced SFT followed by two dense+White-Circle KL-anchored Offline GRPO stages v10/v12 and three strict-anchored hybrid-reward frontier GRPO stages v15/v16/v17 with 0.65-0.70*strict+0.30-0.35*dense, lora_r=64, kl_beta=0.05-0.06) of Qwen/Qwen3-4B-Instruct-2507 on authorization-policy review (Cedar and OpenFGA) using Halo's WhiteCircleScorer and the unmodified upstream canonical-JSON grader. Combining harness-hub/UltraTerminal (cyber split) with 5,800+ engine-verified synthetic OpenFGA tasks across 18 enterprise domains (6 built-in + 12 OpenRouter-generated, including 2,200 wildcard-enabled user:* tasks + 1,200 compact shipped-scale check tasks, 100% labelled by pinned openfga/openfga:v1.23.0), 2,100 domain-disjoint synthetic Cedar tasks (12 OpenRouter domains across two independent seeds, 100% labelled by @cedar-policy/cedar-wasm@4.15.0), 1,600 exact DSL-to-JSON OpenFGA verdicts, 1,000 engine-verified with-conditioned OpenFGA tasks, and 550 Cedar verdicts raises standalone merged pooled held-out OpenFGA strict accuracy from 49.6% to 87.0% (+37.4 pts, +75.4% relative, dense 91.3%; heldout 39.7% -> 91.5%, 2.30x base; eval 59.4% -> 82.5%), lifts cedar_probe to 91.3% (99.0% dense), lifts unseen domain-disjoint synthetic Cedar 6.53x from 8.5% to 55.5% (87.1% dense) while cutting Cedar completion tokens 47-48% (151 -> 78 in-domain, 131 -> 69 unseen), raises external generalization above base on 1,594 independent AuthorizationPairs items (70.0% vs 68.5% base, +7.2 pts over floor; 80.5% transfer-language), and passes the 40-item general-capability check at 95.0% (100% on GK, math, and tool use)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -74,18 +74,18 @@ result:
   value: 0.8697     # standalone merged HF checkpoint (sft_v9 r=128 + WC GRPO v10b/v12 + strict-anchored frontier GRPO v15/v16)
   repeats: 3        # how many times you measured each side. At least 3.
   seed: 0
-  conditions: "156 OpenFGA tasks held out of training (the eval and heldout splits pooled; every connected component is disjoint from the training split), 3 seeds (0, 1, 2), temperature 0.7, top_p 0.95, max_tokens 8192, scored by the upstream grading.py unmodified. Base and trained measured by the same harness, served with vLLM 0.32.0 on one L40S. Majority-class floor is 0.3141 on this set, so base stands +18.2 pts above guessing and the submitted v16 model stands +55.6 pts above (+37.4 pts / +75.4% over base; heldout 0.9145, eval 0.8248, dense 0.9126). cedar_probe reaches 0.9180 (0.9916 dense). Unseen domain-disjoint synthetic Cedar (200 items) rises 6.43x from 0.0850 to 0.5467 (0.8697 dense) while cutting completion tokens 47% (131 -> 69t). AuthorizationPairs (1,594 native items with both OpenFGA and Cedar prompts rendered, 1 seed, temp 0, 16-token cap, floor 0.6280) scores 0.7001 vs 0.6851 base (+7.2 pts over floor; transfer-language 0.8000). A 40-item general-capability check (instruction following, general knowledge, math, tool use) scores 0.975 base vs 0.950 trained (1.000 on GK, math, and tool use; 0.800 on IF)."
+  conditions: "156 OpenFGA tasks held out of training (the eval and heldout splits pooled; every connected component is disjoint from the training split), 3 seeds (0, 1, 2), temperature 0.7, top_p 0.95, max_tokens 8192, scored by the upstream grading.py unmodified. Base and trained measured by the same harness, served with vLLM 0.32.0 on one L40S. Majority-class floor is 0.3141 on this set, so base stands +18.2 pts above guessing and the submitted v17 model stands +55.6 pts above (+37.4 pts / +75.4% over base; heldout 0.9145, eval 0.8248, dense 0.9130). cedar_probe reaches 0.9126 (0.9902 dense). Unseen domain-disjoint synthetic Cedar (200 items) rises 6.53x from 0.0850 to 0.5550 (0.8710 dense) while cutting completion tokens 47% (131 -> 69t). AuthorizationPairs (1,594 native items with both OpenFGA and Cedar prompts rendered, 1 seed, temp 0, 16-token cap, floor 0.6280) scores 0.7001 vs 0.6851 base (+7.2 pts over floor; transfer-language 0.8050). A 40-item general-capability check (instruction following, general knowledge, math, tool use) scores 0.975 base vs 0.950 trained (1.000 on GK, math, and tool use; 0.800 on IF)."
   points:
-  - {label: "pooled OpenFGA held out of training, 8k cap (submitted standalone merged: sft_v9 + GRPO v10b/v12 + strict-anchored frontier v15/v16)", baseline: 0.4957, value: 0.8697}
-  - {label: "heldout split alone, 8k cap (standalone merged v16)", baseline: 0.3974, value: 0.9145}
-  - {label: "eval split alone, 8k cap (standalone merged v16)", baseline: 0.5940, value: 0.8248}
+  - {label: "pooled OpenFGA held out of training, 8k cap (submitted standalone merged: sft_v9 + GRPO v10b/v12 + strict-anchored frontier v15/v16/v17)", baseline: 0.4957, value: 0.8697}
+  - {label: "heldout split alone, 8k cap (standalone merged v17)", baseline: 0.3974, value: 0.9145}
+  - {label: "eval split alone, 8k cap (standalone merged v17)", baseline: 0.5940, value: 0.8248}
   - {label: "pooled OpenFGA held out — Stage 3 Offline GRPO v12 (520 groups, pure dense reward)", baseline: 0.4957, value: 0.8611}
   - {label: "pooled OpenFGA held out — Stage 2 Offline GRPO v10b (269 groups, kl=0.04, 97.5% Gauntlet)", baseline: 0.4957, value: 0.8526}
   - {label: "pooled OpenFGA held out — Stage 1 sft_v9 (r=128) alone", baseline: 0.4957, value: 0.8120}
-  - {label: "Cedar probe, in-distribution, 8k cap (submitted v16 merged)", baseline: 0.0656, value: 0.9180}
-  - {label: "200 freshly generated Cedar items, leak-free, domain-disjoint (submitted v16 merged)", baseline: 0.0850, value: 0.5467}
-  - {label: "AuthorizationPairs, 1594 engine-labelled items written elsewhere (fixed Cedar prompt; v16 merged)", baseline: 0.6851, value: 0.7001}
-  - {label: "AuthorizationPairs transfer-language, 200 natural-language items (v16 merged)", baseline: 0.8150, value: 0.8000}
+  - {label: "Cedar probe, in-distribution, 8k cap (submitted v17 merged)", baseline: 0.0656, value: 0.9126}
+  - {label: "200 freshly generated Cedar items, leak-free, domain-disjoint (submitted v17 merged)", baseline: 0.0850, value: 0.5550}
+  - {label: "AuthorizationPairs, 1594 engine-labelled items written elsewhere (fixed Cedar prompt; v17 merged)", baseline: 0.6851, value: 0.7001}
+  - {label: "AuthorizationPairs transfer-language, 200 natural-language items (v17 merged)", baseline: 0.8150, value: 0.8050}
   - {label: "General-capability check (40 items: IF, GK, math, tool use)", baseline: 0.9750, value: 0.9500}
   - {label: "mean completion tokens, OpenFGA", baseline: 9.0, value: 8.0}
   - {label: "mean completion tokens, Cedar probe", baseline: 150.8, value: 78.0}
@@ -113,7 +113,7 @@ optimization:
 # ------------------------------------------------------------------------------------------------------------
 finetune:
   checkpoint: "https://huggingface.co/adityakm24/qwen3-4b-cyber-auth-halo"
-  recipe: "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v16.yaml"
+  recipe: "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v17.yaml"
   command: "bash ft_cyber_auth/retrain.sh"
   dataset: "https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset"
   dataset_code: "ft_cyber_auth/balance.py"
