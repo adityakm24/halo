@@ -19,6 +19,7 @@ GRPO3_CONFIG="${HALO_GRPO3_CONFIG:-ft_cyber_auth/configs/qwen3-4b-cyber-auth-off
 GRPO4_CONFIG="${HALO_GRPO4_CONFIG:-ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v16.yaml}"
 GRPO5_CONFIG="${HALO_GRPO5_CONFIG:-ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v17.yaml}"
 GRPO6_CONFIG="${HALO_GRPO6_CONFIG:-ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v18.yaml}"
+GRPO7_CONFIG="${HALO_GRPO7_CONFIG:-ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo-v19.yaml}"
 SFT_DATASET_URL="${HALO_SFT_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/sft_balanced_v9.jsonl}"
 GRPO1_DATASET_URL="${HALO_GRPO1_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/offline_grpo_v10.jsonl}"
 GRPO2_DATASET_URL="${HALO_GRPO2_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/offline_grpo_v12.jsonl}"
@@ -26,6 +27,7 @@ GRPO3_DATASET_URL="${HALO_GRPO3_DATASET_URL:-https://huggingface.co/datasets/adi
 GRPO4_DATASET_URL="${HALO_GRPO4_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/offline_grpo_v16.jsonl}"
 GRPO5_DATASET_URL="${HALO_GRPO5_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/offline_grpo_v17.jsonl}"
 GRPO6_DATASET_URL="${HALO_GRPO6_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/offline_grpo_v18.jsonl}"
+GRPO7_DATASET_URL="${HALO_GRPO7_DATASET_URL:-https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main/train/offline_grpo_v19.jsonl}"
 
 mkdir -p "$OUT/data" "$OUT/configs" "$OUT/checkpoints" "$OUT/models"
 
@@ -36,6 +38,7 @@ mkdir -p "$OUT/data" "$OUT/configs" "$OUT/checkpoints" "$OUT/models"
 [ -f "$OUT/data/offline_grpo_4.jsonl" ] || curl -fsSL -o "$OUT/data/offline_grpo_4.jsonl" "$GRPO4_DATASET_URL"
 [ -f "$OUT/data/offline_grpo_5.jsonl" ] || curl -fsSL -o "$OUT/data/offline_grpo_5.jsonl" "$GRPO5_DATASET_URL"
 [ -f "$OUT/data/offline_grpo_6.jsonl" ] || curl -fsSL -o "$OUT/data/offline_grpo_6.jsonl" "$GRPO6_DATASET_URL"
+[ -f "$OUT/data/offline_grpo_7.jsonl" ] || curl -fsSL -o "$OUT/data/offline_grpo_7.jsonl" "$GRPO7_DATASET_URL"
 
 render_cfg() {
     python - "$1" "$2" "$3" "$4" "$5" <<'PY'
@@ -84,6 +87,11 @@ python scripts/after_training/merge_peft_adapters.py --adapter_dir "$GRPO5_CKPT"
 render_cfg "$GRPO6_CONFIG" "$OUT/configs/grpo6.yaml" "$OUT/models/grpo5-merged" "$OUT/data/offline_grpo_6.jsonl" "$OUT/checkpoints/offline-grpo-6"
 python scripts/training/grpo/offline.py "$OUT/configs/grpo6.yaml"
 GRPO6_CKPT="$(ls -d "$OUT/checkpoints/offline-grpo-6"/checkpoint-* | sort -V | tail -n 1)"
-python scripts/after_training/merge_peft_adapters.py --adapter_dir "$GRPO6_CKPT" --output_dir "$OUT/models/final"
+python scripts/after_training/merge_peft_adapters.py --adapter_dir "$GRPO6_CKPT" --output_dir "$OUT/models/grpo6-merged"
+
+render_cfg "$GRPO7_CONFIG" "$OUT/configs/grpo7.yaml" "$OUT/models/grpo6-merged" "$OUT/data/offline_grpo_7.jsonl" "$OUT/checkpoints/offline-grpo-7"
+python scripts/training/grpo/offline.py "$OUT/configs/grpo7.yaml"
+GRPO7_CKPT="$(ls -d "$OUT/checkpoints/offline-grpo-7"/checkpoint-* | sort -V | tail -n 1)"
+python scripts/after_training/merge_peft_adapters.py --adapter_dir "$GRPO7_CKPT" --output_dir "$OUT/models/final"
 
 echo "Retrained merged checkpoint at $OUT/models/final" >&2

@@ -39,14 +39,15 @@ Strict canonical-JSON exact match (unmodified upstream `grading.py`), 3 seeds, t
 | Stage 4 (`offline_grpo_v15`, `kl=0.06`, 907 strict-anchored groups) | 86.1% | 90.6% | 81.6% | 90.7% (78t) | 54.0% (69t) | 70.2% | 95.0% |
 | Stage 5 (`offline_grpo_v16`, `kl=0.05`, 440 OpenFGA+Cedar strict-anchored) | 87.0% | 91.5% | 82.5% | 91.8% (78t) | 54.7% (69t) | 70.0% | 95.0% |
 | Stage 6 (`offline_grpo_v17`, `kl=0.05`, 582 compact-OpenFGA+disjoint-Cedar strict-anchored) | 87.0% | 91.5% | 82.5% | 91.3% (78t) | 55.5% (69t) | 70.0% | 95.0% |
-| **Stage 7 (`offline_grpo_v18`, `kl=0.05`, 637 disallowed-type OpenFGA+Cedar+IF strict-anchored) — submitted (merged)** | **87.0%** | **91.9%** | **82.1%** | **92.4% (78t)** | **57.3% (69t)** | **70.3%** | **95.0%** |
+| Stage 7 (`offline_grpo_v18`, `kl=0.05`, 637 disallowed-type OpenFGA+Cedar+IF) | 87.0% | 91.9% | 82.1% | 92.4% (78t) | 57.3% (69t) | 70.3% | 95.0% |
+| **Stage 8 (`offline_grpo_v19`, `kl=0.05`, 590 pure on-policy frontier groups) — submitted (merged)** | **87.0%** | **91.0%** | **82.9%** | **92.4% (78t)** | **57.7% (69t)** | **70.3%** | **97.5%** |
 | Floor (constant / majority) | 31.4% | — | — | 0.0% | 6.0% | 62.8% | — |
 
 *\*Prior `offline_grpo_v2` ran before fixing a `transfer.py` bug where the 46 Cedar rows received an empty body.*
 
 - **Held-out OpenFGA:** `49.6% -> 87.0%` standalone merged (`+37.4 pts`, `+75.4%` relative; dense `61.5% -> 91.3%`). `heldout` rises `39.7% -> 91.5%` (`2.30×` base) and `eval` rises `59.4% -> 82.5%`.
-- **Cedar accuracy & token efficiency:** `150.8 -> 78.0` tokens in distribution (`-48%`, accuracy `6.6% -> 92.4%`, `99.2%` dense) and `131.0 -> 69.0` tokens unseen (`-47%`, domain-disjoint accuracy rises **6.74×** from `8.5% -> 57.3%` strict / `87.2%` dense).
-- **External `AuthorizationPairs` & general capability:** `68.5% -> 70.3%` (`+7.5 pts` over floor; `81.0%` transfer-language), and `95.0%` on Gauntlet Step 4 (`100%` on general knowledge, math, and tool use).
+- **Cedar accuracy & token efficiency:** `150.8 -> 78.0` tokens in distribution (`-48%`, accuracy `6.6% -> 92.4%`, `99.2%` dense) and `131.0 -> 69.0` tokens unseen (`-47%`, domain-disjoint accuracy rises **6.78×** from `8.5% -> 57.7%` strict / `87.5%` dense).
+- **External `AuthorizationPairs` & general capability:** `68.5% -> 70.3%` (`+7.5 pts` over floor; `81.5%` transfer-language = **0.0% drop vs base**), and **`97.5%`** on Gauntlet Step 4 (**0.0% drop vs base**: `100%` on GK, math, and tool use; `90%` IF).
 
 ## How to reproduce
 
