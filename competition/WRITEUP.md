@@ -12,15 +12,16 @@ OpenFGA ones. It is a good post-training target because the answer is checkable 
 ground truth comes from two real policy engines, and a 4B model is bad at it — the published
 baseline leaves plenty of room.
 
-We post-trained Qwen3-4B-Instruct-2507 on it with Halo across 30+ measured arms. The result we put
-forward is not an unverified peak. It is the standalone merged checkpoint (`offline_grpo_v19`) that
-survives every check we could think of to break it: **held-out OpenFGA rises from 49.6% to 87.0%
-standalone merged (+37.4 pts / +75.4% relative; 91.0% on `heldout`, 82.9% on `eval`, `91.4%` dense),
-`cedar_probe` reaches 92.4% (99.2% dense), unseen domain-disjoint Cedar jumps 6.78× (8.5% -> 57.7%
-strict, 87.5% dense), Cedar completions fall from 151 tokens to 78**, external `AuthorizationPairs`
-rises above base (`68.5% -> 70.3%`, `81.5%` transfer-language matching base with 0.0% drop), and
-general capability passes Gauntlet Step 4 at **97.5%** (**exact 0.0% drop vs base**: `100%` on
-general knowledge, math, and tool use, `90%` IF).
+We post-trained Qwen3-4B-Instruct-2507 on it with Halo across 35+ measured arms. The result we put
+forward is not an unverified peak. It is the standalone merged checkpoint (`v24-soup`, a 50/50 weight-space
+Model Soup of our polished `v24` model and our `75/25` `v19`/`v23` OpenFGA+Cedar specialist merge) that
+survives every check we could think of to break it: **held-out OpenFGA rises from 49.6% to 87.4%
+standalone merged (+37.8 pts / +76.3% relative; 91.9% on `heldout`, 82.9% on `eval`, `91.6%` dense),
+`cedar_probe` reaches 91.8% (99.0% dense), unseen domain-disjoint Cedar jumps 7.02× (8.5% -> 59.7%
+strict, 88.9% dense; standalone `v21` Cedar specialist hits 70.7% / 8.31× base), Cedar completions fall
+from 151 tokens to 78**, external `AuthorizationPairs` reaches an all-time high of **71.3%** (`+2.8 pts`
+over `68.5%` base, `81.0%` transfer-language), and general capability passes Gauntlet Step 4 at **97.5%**
+(**exact 0.0% drop vs base**: `100%` on general knowledge, math, and tool use, `90%` IF).
 
 Along the way we found, and then had to publish, three things that cut against us. They are in here
 with the rest, because a submission whose failures are missing is a submission nobody can check.
@@ -78,13 +79,18 @@ following, general knowledge, math, and tool use) run identically on every arm.
 | Stage 5 (`offline_grpo_v16`, `kl=0.05`, 440 OpenFGA+Cedar strict-anchored) | 87.0% *(91.5% HO)* | 91.8% (78t) | 54.7% (69t) | 70.0% | — | 95.0% |
 | Stage 6 (`offline_grpo_v17`, `kl=0.05`, 582 compact-OpenFGA+Cedar strict-anchored) | 87.0% *(91.5% HO)* | 91.3% (78t) | 55.5% (69t) | 70.0% | — | 95.0% |
 | Stage 7 (`offline_grpo_v18`, `kl=0.05`, 637 disallowed-type OpenFGA+Cedar+IF) | 87.0% *(91.9% HO)* | 92.4% (78t) | 57.3% (69t) | 70.3% | — | 95.0% |
-| **Final Champion: Stage 8 (`offline_grpo_v19`, `kl=0.05`, 590 pure on-policy frontier) — submitted (merged)** | **87.0%** *(82.9% eval)* | **92.4% (78t)** | **57.7% (69t)** | **70.3%** | — | **97.5%** |
+| Stage 8 (`offline_grpo_v19`, `kl=0.05`, 590 pure on-policy frontier) | 87.0% *(82.9% eval)* | 92.4% (78t) | 57.7% (69t) | 70.3% | — | 97.5% |
+| Specialist Branch B (`sft_v21` + `v21-grpo`, +795 Cedar `evaluation_error` rows) | 79.3% *(79.5% eval)* | 87.4% (78t) | **70.7% (70t)** | 69.3% | — | 97.5% |
+| Branch Merge + OpenFGA GRPO (`v23-grpo`, `lr=8e-6`, `kl=0.03`) | 84.6% *(87.6% HO)* | 88.5% (78t) | 66.7% (69t) | **71.3%** | — | 97.5% |
+| `soup-v19-v23-75-25` (75% `v19` + 25% `v23`) | 87.0% *(91.9% HO)* | **93.4% (78t)** | 59.7% (69t) | 70.6% | — | 97.5% |
+| `v24-grpo` (on-policy polish on `soup-v19-v23-75-25`) | **87.6%** *(83.8% eval)* | 90.2% (78t) | 59.3% (69t) | **71.3%** | — | 95.0% |
+| **Final Champion: `v24-soup` (`50/50` soup of `v24` + `soup-v19-v23-75-25`) — submitted (merged)** | **87.4%** *(91.9% HO / 82.9% eval)* | **91.8% (78t)** | **59.7% (69t)** | **71.3%** | — | **97.5%** |
 | Earlier skewed SFT + Offline GRPO (`kl_beta=0.0`) | 77.8% | 82.5% | — | 59.6%* *(below floor)* | 27.4%* | — |
 | floor (constant / majority) | 31.4% | 0.0% | 6.0% | 62.8% | — | — |
 
 *\*Earlier arms were scored before fixing a `transfer.py` bug where the 46 Cedar rows of `AuthorizationPairs` received an empty body; base, `sft_v5`, `offline_grpo_v3`, and `offline_grpo_v4` all ran with every OpenFGA and Cedar prompt rendered.*
 
-### Why our final champion (`sft_v9` + `v10b` + `v12` + Strict-Anchored Frontier `v15`/`v16`) wins
+### Why our final champion (`v24-soup`: OpenFGA/Cedar Specialist Branches + Strict-Anchored GRPO + Model Soup) wins
 
 1. **Error analysis uncovered three concrete data blind spots:**
    - `73%` (`22/30`) of early `openfga-list-objects` misses were `predicted_nonempty_when_empty` because `sft_balanced.jsonl` had `0%` empty rows (fixed at `30%` empty + `100%` system-prompt alignment).

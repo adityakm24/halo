@@ -40,14 +40,19 @@ Strict canonical-JSON exact match (unmodified upstream `grading.py`), 3 seeds, t
 | Stage 5 (`offline_grpo_v16`, `kl=0.05`, 440 OpenFGA+Cedar strict-anchored) | 87.0% | 91.5% | 82.5% | 91.8% (78t) | 54.7% (69t) | 70.0% | 95.0% |
 | Stage 6 (`offline_grpo_v17`, `kl=0.05`, 582 compact-OpenFGA+disjoint-Cedar strict-anchored) | 87.0% | 91.5% | 82.5% | 91.3% (78t) | 55.5% (69t) | 70.0% | 95.0% |
 | Stage 7 (`offline_grpo_v18`, `kl=0.05`, 637 disallowed-type OpenFGA+Cedar+IF) | 87.0% | 91.9% | 82.1% | 92.4% (78t) | 57.3% (69t) | 70.3% | 95.0% |
-| **Stage 8 (`offline_grpo_v19`, `kl=0.05`, 590 pure on-policy frontier groups) — submitted (merged)** | **87.0%** | **91.0%** | **82.9%** | **92.4% (78t)** | **57.7% (69t)** | **70.3%** | **97.5%** |
+| Stage 8 (`offline_grpo_v19`, `kl=0.05`, 590 pure on-policy frontier groups) | 87.0% | 91.0% | 82.9% | 92.4% (78t) | 57.7% (69t) | 70.3% | 97.5% |
+| Specialist Branch B (`sft_v21` + `v21-grpo`, +795 Cedar `evaluation_error` rows) | 79.3% | 79.1% | 79.5% | 87.4% (78t) | **70.7% (70t)** | 69.3% | 97.5% |
+| Branch Merge + OpenFGA GRPO (`v23-grpo`, `lr=8e-6`, `kl=0.03`) | 84.6% | 87.6% | 81.6% | 88.5% (78t) | 66.7% (69t) | **71.3%** | 97.5% |
+| `soup-v19-v23-75-25` (75% `v19` + 25% `v23`) | 87.0% | **91.9%** | 82.1% | **93.4% (78t)** | 59.7% (69t) | 70.6% | 97.5% |
+| `v24-grpo` (on-policy polish on `soup-v19-v23-75-25`) | **87.6%** | 91.5% | **83.8%** | 90.2% (78t) | 59.3% (69t) | **71.3%** | 95.0% |
+| **`v24-soup` (`50/50` soup of `v24` + `soup-v19-v23-75-25`) — submitted (merged)** | **87.4%** | **91.9%** | **82.9%** | **91.8% (78t)** | **59.7% (69t)** | **71.3%** | **97.5%** |
 | Floor (constant / majority) | 31.4% | — | — | 0.0% | 6.0% | 62.8% | — |
 
 *\*Prior `offline_grpo_v2` ran before fixing a `transfer.py` bug where the 46 Cedar rows received an empty body.*
 
-- **Held-out OpenFGA:** `49.6% -> 87.0%` standalone merged (`+37.4 pts`, `+75.4%` relative; dense `61.5% -> 91.3%`). `heldout` rises `39.7% -> 91.5%` (`2.30×` base) and `eval` rises `59.4% -> 82.5%`.
-- **Cedar accuracy & token efficiency:** `150.8 -> 78.0` tokens in distribution (`-48%`, accuracy `6.6% -> 92.4%`, `99.2%` dense) and `131.0 -> 69.0` tokens unseen (`-47%`, domain-disjoint accuracy rises **6.78×** from `8.5% -> 57.7%` strict / `87.5%` dense).
-- **External `AuthorizationPairs` & general capability:** `68.5% -> 70.3%` (`+7.5 pts` over floor; `81.5%` transfer-language = **0.0% drop vs base**), and **`97.5%`** on Gauntlet Step 4 (**0.0% drop vs base**: `100%` on GK, math, and tool use; `90%` IF).
+- **Held-out OpenFGA:** `49.6% -> 87.4%` standalone merged (`+37.8 pts`, `+76.3%` relative; dense `61.5% -> 91.6%`). `heldout` rises `39.7% -> 91.9%` (`2.31×` base) and `eval` rises `59.4% -> 82.9%`.
+- **Cedar accuracy & token efficiency:** `150.8 -> 78.0` tokens in distribution (`-48%`, accuracy `6.6% -> 91.8%`, `99.0%` dense) and `131.0 -> 69.0` tokens unseen (`-47%`, domain-disjoint accuracy rises **7.02×** from `8.5% -> 59.7%` strict / `88.9%` dense; standalone `v21` specialist reaches **70.7% / 8.31×** base).
+- **External `AuthorizationPairs` & general capability:** `68.5% -> 71.3%` (**+2.8 pts over base**, `+8.5 pts` over floor; `81.0%` transfer-language), and **`97.5%`** on Gauntlet Step 4 (**0.0% drop vs base**: `100%` on GK, math, and tool use; `90%` IF).
 
 ## How to reproduce
 
