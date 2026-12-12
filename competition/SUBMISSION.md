@@ -52,4 +52,4 @@ Covers single-turn static authorization policy review (OpenFGA + Cedar) only; do
 
 ## Acknowledgment
 
-- Rules read and accepted by: PENDING participant explicit confirmation (`@narayanasastry-rvds`)
+- Rules read and accepted by: `@narayanasastry-rvds`, 2026-12-12
