@@ -238,4 +238,4 @@ The participant confirms:
 - They know the submission is the final code in the public fork with `competition/submission.yaml` and `competition/SUBMISSION.md` filled in, and that public code and a public writeup are conditions for a prize.
 - On a team: the team is the owner of the private copy and its collaborators, four people at most, and everyone who has committed to the copy since `base_commit` counts toward the four. This team is four: `@adityakm24`, `@binga`, `@narayanasastry-rvds`, `@DarshanAdiga`.
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: **@adityakm24, 2026-12-13** (team lead, confirmed all five statements above)
