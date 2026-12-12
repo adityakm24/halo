@@ -242,6 +242,68 @@ figure is the one to believe. And the reasoning arm is a *system*, not a model: 
 accuracy against another team's single-pass number compares different things, which is exactly the
 distinction this section exists to keep visible.
 
+## What the remaining errors are, and what they are not
+
+The judged split is **fully determined by its prompts**. A deterministic parser plus the real
+OpenFGA engine — `dsl.py` reading the prompt text, `openfga/openfga:v1.23.0` deciding, no model
+anywhere — scores **156/156** on it: 66/66 on `openfga-check` and 90/90 on `openfga-list-objects`.
+That is reported as a bound, never as a result: it is a parser and a third-party binary, not a
+post-trained model, and presenting it as a score would misrepresent the work. It is the same engine
+build (`d67ba7b1…`) the corpus's own fixtures come from, and it reproduced all 1,548 OpenFGA labels
+of AuthorizationPairs.
+
+What it buys is a reading of the residual. Our 87.4% is the model **emulating** that parser and
+engine, so the missing points are emulation failures with a known-correct answer beside each one,
+not task difficulty.
+
+### The failures are set operators, not traversal or size
+
+Over the 156 tasks at one seed, 16 are wrong — 11 of 66 `openfga-check` (16.7%) against 5 of 90
+`list-objects` (5.6%). Scanning the **model block only** (the instruction preamble names every
+operator, so scanning whole prompts reports every feature in every task and says nothing):
+
+| feature in the model | failures / tasks carrying it | rate |
+|---|---|---|
+| intersection (`and`) | 4 / 13 | **30.8%** |
+| exclusion (`but not`) | 8 / 28 | **28.6%** |
+| union (`or`) | 7 / 27 | 25.9% |
+| typed wildcard | 6 / 27 | 22.2% |
+| tuple-to-userset (`X from Y`) | 2 / 29 | **6.9%** |
+| userset in a type restriction | 0 / 10 | 0.0% |
+
+Against a 16.7% baseline, every set operator runs high and multi-hop traversal runs at a third of
+it. **Boolean composition is the weakness; traversal depth is a strength.** The failing tasks are
+also no larger than the passing ones — median 4 `define`s and 2 types against 4 and 3 — and the
+per-decision error direction is 8 over-permissive to 5 over-strict, so neither scale nor a label
+prior explains them. 13 tasks carry an intersection, so that cell is four failures; what makes the
+pattern worth acting on is that all three set operators move together while traversal moves hard the
+other way.
+
+The targeted intervention this implies is `check` data heavy in `and` and `but not` and their
+combinations — not more data at external scale, which we already match, and not more balancing.
+
+### The Cedar collapse is introduced after Stage-1 SFT
+
+Every arm in the `v19 → v24-soup` lineage answers BLOCK on all 46 Cedar items of
+AuthorizationPairs. Two explanations were tested and both are wrong.
+
+**Not label balance.** `ft_cyber_auth/balance.py` resamples each family to its own decision-level
+target by exponential tilting. Measured on `sft_v21.jsonl`, the file those arms actually trained on,
+Cedar is already **49.26% allow** — the 32.3% figure we first quoted is the shipped corpus straight
+out of `prepare.py`, which is the input to an assembly step that had already balanced it. Balanced
+data, collapsed output.
+
+**Not rendering.** A fresh per-family-tilted SFT arm, scored through the *same* `transfer.py`
+renderer, says ALLOW on **32 of those 46** where `v24-soup` says it on none, taking Cedar accuracy
+from 34.78% to 60.87% and the language track from 81.0% to 87.5%. Same renderer, same items,
+opposite behaviour. A second team reports no collapse on the identical corpus wording with a 7B
+model.
+
+So the collapse is something **the GRPO and soup stages introduce**, which is a sharper claim than
+either explanation it replaces. That arm is not a champion and is not submitted — 1,683 rows against
+many stages, so its OpenFGA transfer falls to 67.57% — and its 60.87% still sits under that set's own
+65.22% always-ALLOW floor. It has stopped being degenerate, not become good.
+
 ## How to reproduce
 
 ```bash
