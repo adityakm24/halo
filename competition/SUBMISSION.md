@@ -225,3 +225,17 @@ hard. More generated data, of any shape we know how to ask for, will not move th
 - **Retrain from clean checkout:** `bash ft_cyber_auth/retrain.sh`
 - **Model:** `https://huggingface.co/adityakm24/qwen3-4b-cyber-auth-halo`
 - **Datasets:** `https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset`
+
+## Acknowledgment
+
+<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
+
+The participant confirms:
+
+- They were accepted to the Halo Competition and have read the [Competition Terms](https://whitecircle.com/halo/competition/terms.md) and the README of this branch.
+- They know the cutoff: **Dec 13, 11:59 PM PT (Dec 14, 07:59 AM UTC)**. The final code has to be in the public fork before it, and nothing pushed later counts, on GitHub or on HuggingFace. (The copy of `AGENTS.md` at this branch's `base_commit` still states the earlier Dec 10 CET date; the current `competition` branch carries the extension.)
+- They installed the `halo-competition` App on the private copy under "Only select repositories", and know the App copies the pushed branches of the private copy about every 30 minutes and sends no reply.
+- They know the submission is the final code in the public fork with `competition/submission.yaml` and `competition/SUBMISSION.md` filled in, and that public code and a public writeup are conditions for a prize.
+- On a team: the team is the owner of the private copy and its collaborators, four people at most, and everyone who has committed to the copy since `base_commit` counts toward the four. This team is four: `@adityakm24`, `@binga`, `@narayanasastry-rvds`, `@DarshanAdiga`.
+
+- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
