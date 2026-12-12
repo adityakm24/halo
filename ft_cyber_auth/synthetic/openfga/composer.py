@@ -50,6 +50,11 @@ class Draw:
     stored_tuples: tuple[int, int] = (2, 25)
     checks: tuple[int, int] = (3, 10)
     wildcard_share: float = 0.0
+    #: Lifts how often a capability is an intersection, a union or an exclusion rather than a plain
+    #: computed role. 0 keeps the composer's own mix; 1 makes composed definitions the norm. The
+    #: held-out failures concentrate on exactly these: intersection fails 30.8% of the tasks
+    #: carrying it and exclusion 28.6%, against a 16.7% baseline and 6.9% for traversal.
+    operator_bias: float = 0.0
 
     def validate(self) -> None:
         """Raises when a bound is inverted or below what a task needs."""
@@ -93,7 +98,9 @@ def compose(
     chosen = domain or rng.choice(domains)
     target = _skewed(rng, *draw.definitions)
     layout = _draw_layout(chosen, rng, draw, target)
-    model, assignable, parents = _build_model(chosen, layout, rng, target, wildcard_share=draw.wildcard_share)
+    model, assignable, parents = _build_model(
+        chosen, layout, rng, target, wildcard_share=draw.wildcard_share, operator_bias=draw.operator_bias
+    )
     objects = _draw_objects(chosen, layout, rng, multi_object=(family == LIST_OBJECTS_FAMILY))
     tuples, granted = _build_tuples(layout, assignable, parents, objects, rng, draw)
     depth = len(layout.chain) - 1 + (1 if layout.leaves else 0)
@@ -157,7 +164,13 @@ def _draw_layout(domain: Domain, rng: random.Random, draw: Draw, target: int) ->
 
 
 def _build_model(
-    domain: Domain, layout: _Layout, rng: random.Random, target: int, *, wildcard_share: float = 0.0
+    domain: Domain,
+    layout: _Layout,
+    rng: random.Random,
+    target: int,
+    *,
+    wildcard_share: float = 0.0,
+    operator_bias: float = 0.0,
 ) -> tuple[Model, dict[str, list[tuple[str, tuple[Restriction, ...]]]], dict[str, str]]:
     """The model, which relations a tuple may be written against, and each type's parent.
 
@@ -195,6 +208,7 @@ def _build_model(
             rng,
             remaining,
             wildcard_share=wildcard_share,
+            operator_bias=operator_bias,
         )
         declared[name] = roles
         types.append(TypeDef(name, tuple(relations)))
@@ -246,6 +260,7 @@ def _build_relations(
     remaining: int,
     *,
     wildcard_share: float = 0.0,
+    operator_bias: float = 0.0,
 ) -> tuple[list[tuple[str, Userset]], list[tuple[str, tuple[Restriction, ...]]], list[str]]:
     """One type's relations, which a tuple may be written against, and the roles it declares.
 
@@ -288,28 +303,31 @@ def _build_relations(
         grantable.append((role, role_direct))
 
     blocker: str | None = None
-    if len(relations) < remaining and rng.random() < 0.55:
+    if len(relations) < remaining and rng.random() < 0.55 + 0.4 * operator_bias:
         blocker = rng.choice(BLOCKING_ROLES)
         blocked_restrictions = (Restriction(SUBJECT_TYPE),)
         relations.append((blocker, Direct(blocked_restrictions)))
         grantable.append((blocker, blocked_restrictions))
 
     for capability in rng.sample(capabilities, min(len(capabilities), max(0, remaining - len(relations)))):
-        relations.append((capability, _derive(roles, blocker, rng)))
+        relations.append((capability, _derive(roles, blocker, rng, bias=operator_bias)))
     return relations, grantable, roles
 
 
-def _derive(roles: list[str], blocker: str | None, rng: random.Random) -> Userset:
-    """A capability computed from the roles already defined on this type."""
-    if len(roles) >= 2 and rng.random() < 0.3:
+def _derive(roles: list[str], blocker: str | None, rng: random.Random, *, bias: float = 0.0) -> Userset:
+    """A capability computed from the roles already defined on this type.
+
+    `bias` lifts the composed forms toward being the norm, leaving the shapes themselves unchanged.
+    """
+    if len(roles) >= 2 and rng.random() < 0.3 + 0.6 * bias:
         pair = rng.sample(roles, 2)
         combined: Userset = Intersection((Computed(pair[0]), Computed(pair[1])))
-    elif len(roles) >= 2 and rng.random() < 0.5:
+    elif len(roles) >= 2 and rng.random() < 0.5 + 0.4 * bias:
         pair = rng.sample(roles, 2)
         combined = Union((Computed(pair[0]), Computed(pair[1])))
     else:
         combined = Computed(rng.choice(roles))
-    if blocker is not None and rng.random() < 0.45:
+    if blocker is not None and rng.random() < 0.45 + 0.5 * bias:
         return Difference(combined, Computed(blocker))
     return combined
 

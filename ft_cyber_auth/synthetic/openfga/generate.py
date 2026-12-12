@@ -321,6 +321,14 @@ def main() -> None:
     parser.add_argument("--family", choices=("check", "list-objects", "mixed"), default="mixed")
     parser.add_argument("--list-objects-share", type=float, default=0.60)
     parser.add_argument("--include-openrouter-domains", action="store_true")
+    parser.add_argument(
+        "--operator-bias",
+        type=float,
+        default=0.0,
+        help="0 keeps the composer's own operator mix; 1 makes intersections, unions and exclusions "
+        "the norm. The held-out failures concentrate on those: intersection fails 30.8%% of the "
+        "tasks carrying it, exclusion 28.6%%, against a 16.7%% baseline and 6.9%% for traversal.",
+    )
     args = parser.parse_args()
 
     domains = load_all_domains() if args.include_openrouter_domains else DOMAINS
@@ -334,7 +342,7 @@ def main() -> None:
                 shipped_prompts=prompts,
                 count=args.count,
                 seed=args.seed,
-                draw=Draw(),
+                draw=Draw(operator_bias=args.operator_bias),
                 max_similarity=args.max_similarity,
                 target_true_share=args.target_true_share,
                 family_mode=args.family,
