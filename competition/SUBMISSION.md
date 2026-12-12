@@ -67,7 +67,7 @@ A second caveat runs the other way, in Inkling 2 Mini's favour: it is a reasonin
 scoring does not let it reason before answering, so its 70.3% is probably understated.
 
 Because the read is a single deterministic forward pass, repeating it changes nothing, and
-`result.repeats` is 1. @binga plans three runs per side regardless, which the manifest asks for.
+`result.repeats` is 1 for now; three runs per side are pending.
 
 ## Training
 
@@ -91,9 +91,13 @@ omission.
 
 ## How to reproduce
 
-`launch.py` takes `<run> <stages>` and `--mini`, needs Modal and a token, and a full eval is about
-19 minutes per model at batch 1. So it is **not** a one-command rerun yet. @binga is adding a plain
-batched eval script, which is what `run.command` needs.
+```
+python people/binga/experiments/inkling2-mini-base-cyber-auth/eval.py --adapter binga/inkling2-mini-base-cyber-auth-sft
+python people/binga/experiments/inkling2-mini-base-cyber-auth/eval.py --format plain    # the base model
+```
+
+One GPU in the Halo 1.3.0 image, no token, public model and adapter. It scores one row per forward, about 0.6 s per
+item on an H200: in stock transformers, rows that share a forward change each other's scores, with or without padding.
 
 `results/summary.json` on this branch holds every number in the table above, and
 `results/preds/*.jsonl.gz` holds the per-item predictions behind each one.
