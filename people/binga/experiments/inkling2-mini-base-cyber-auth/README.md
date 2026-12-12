@@ -8,7 +8,8 @@ parameters.
 ## Result
 
 One epoch of LoRA SFT in Halo takes the model from the always-ALLOW floor to **88.5% on test** (half-epoch checkpoint,
-chosen on dev). That is +10 points over our best Qwen3-4B on the same 1,375 test items (z = +7.0, paired).
+chosen on dev). Thinking Machines' own post-trained Inkling 2 Mini scores 70.3% under the same scoring (z = +12.5,
+paired). Our best Qwen3-4B scores 78.6% with generated reasoning, a different scoring method.
 
 Eval set: all 1,794 items of [AuthorizationPairs](https://huggingface.co/datasets/Egbertjing/authorizationpairs)
 (dev 419, test 1,375). We choose checkpoints on dev and report test.
@@ -25,7 +26,8 @@ Eval set: all 1,794 items of [AuthorizationPairs](https://huggingface.co/dataset
 | always ALLOW (floor) | 61.6 | 60.6 | 61.4 | | 50.0 | | 100 | |
 
 Accuracy in %. The Inkling answer is the more likely of the two tokens `ALLOW` and `BLOCK` at the first answer position
-(one forward pass, no sampling). The Qwen rows are greedy reasoning replies.
+(one forward pass, no sampling). On every test item the top token over the full vocabulary is that answer, so greedy decoding
+gives the same score. The Qwen rows are greedy reasoning replies.
 
 Paired test on the 1,375 test items (items fixed - items broken, McNemar z):
 
@@ -87,6 +89,16 @@ for it, so we did not measure it with generated reasoning.
   not run it.
 
 ## How to run
+
+One command, one GPU in the Halo 1.3.0 image, no token (scores one row per forward; batching changes scores in
+stock transformers):
+
+```bash
+python people/binga/experiments/inkling2-mini-base-cyber-auth/eval.py --format plain                                 # base
+python people/binga/experiments/inkling2-mini-base-cyber-auth/eval.py --adapter binga/inkling2-mini-base-cyber-auth-sft  # ours
+```
+
+Training and the original evals:
 
 The cloud sandbox cannot call Modal functions, so `launch.py` runs `job.py` in a GPU Modal Sandbox on
 `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. Outputs go to volume `inkling2-mini-base` under `runs/<run>/`.
