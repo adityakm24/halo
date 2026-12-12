@@ -192,6 +192,40 @@ The honest reading: **Cedar supervision at 4B taught the shape of the answer, no
 Which is exactly why the token result, and not a Cedar accuracy number, is what this submission puts
 forward.
 
+## Two arms: the fast one is submitted, the accurate one is reported
+
+The submitted checkpoint answers directly — 8 tokens on OpenFGA, 78 on Cedar — and that is what the
+judged metric scores at 87.4%. A second arm reaches higher on the external corpus and costs about 35
+times the inference time, so we report it beside the first rather than swapping it in.
+
+Chain-of-thought over the **stock base model** scores 80.55% native and 95.50% language on
+`AuthorizationPairs`: **82.22% pooled over all 1,794 rows, with no fitting at all**. Routing between
+that reasoner and our checkpoint beats either alone. They agree on only 74.9% of native rows and an
+oracle that always picked the right one would reach 90.0%, so a single threshold on our checkpoint's
+ALLOW-vs-BLOCK margin — fitted on the published 299-row development half, read on the held-out test
+half — gives **81.60% native against 80.11% for reasoning alone, and 83.64% pooled**.
+
+| arm | AuthorizationPairs | OpenFGA tokens | 1,594 items |
+|---|---|---|---|
+| submitted checkpoint, direct | 71.3% | 8 | 16s |
+| base model + chain-of-thought | **82.2%** (all 1,794, unfitted) | hundreds | 569s |
+| routed pair | **83.6%** (test halves) | hundreds | 569s |
+
+**The honest reading is that the gain is prompting, not our training.** Reasoning is worth about ten
+points on this corpus, the base model can do it, and our fine-tune cannot: asked to reason, the
+submitted checkpoint answers 1,594 items in 24 seconds, because the SFT trained the habit out. That
+is a real cost of the recipe and it appears in no in-domain number we report.
+
+What our training does contribute is the route's margin over reasoning alone — +1.5 points, earned
+on 117 native rows the reasoner gets wrong and the checkpoint gets right. The two models fail
+differently, which is the whole reason the route pays.
+
+Two caveats we would rather state than have found. The routing thresholds score 86.29% on the
+development half and 81.60% on test, so a two-parameter rule on 299 rows is overfitting and the test
+figure is the one to believe. And the reasoning arm is a *system*, not a model: comparing its pooled
+accuracy against another team's single-pass number compares different things, which is exactly the
+distinction this section exists to keep visible.
+
 ## How to reproduce
 
 ```bash

@@ -54,6 +54,43 @@ Strict canonical-JSON exact match (unmodified upstream `grading.py`), 3 seeds, t
 - **Cedar accuracy & token efficiency:** `150.8 -> 78.0` tokens in distribution (`-48%`, accuracy `6.6% -> 91.8%`, `99.0%` dense) and `131.0 -> 69.0` tokens unseen (`-47%`, domain-disjoint accuracy rises **7.02×** from `8.5% -> 59.7%` strict / `88.9%` dense; standalone `v21` specialist reaches **70.7% / 8.31×** base).
 - **External `AuthorizationPairs` & general capability:** `68.5% -> 71.3%` (**+2.8 pts over base**, `+8.5 pts` over floor; `81.0%` transfer-language), and **`97.5%`** on Gauntlet Step 4 (**0.0% drop vs base**: `100%` on GK, math, and tool use; `90%` IF).
 
+### Two arms, and they optimise opposite things
+
+Everything above is the **fast arm**: one direct answer, 8 tokens on OpenFGA and 78 on Cedar, which
+is what the submitted checkpoint is and what the judged metric scores. A second, **accurate arm**
+exists and is reported here rather than folded in, because it wins a different contest at about 35
+times the inference cost.
+
+On `AuthorizationPairs`, chain-of-thought over the **stock base model** scores 80.55% native and
+95.50% language, **82.22% pooled over all 1,794 rows with no fitting of any kind**. Routing between
+that and the submitted checkpoint does better still: the two agree on only 74.9% of native rows, with
+an oracle ceiling of 90.0%, so a single threshold on the checkpoint's ALLOW-vs-BLOCK margin, fitted
+on the published development half and read on the test half, gives **81.60% native against 80.11%
+for reasoning alone, and 83.64% pooled**.
+
+| arm | AuthorizationPairs | OpenFGA tokens | wall clock, 1,594 items |
+|---|---|---|---|
+| submitted checkpoint, direct | 71.3% | 8 | 16s |
+| base model + chain-of-thought | **82.2%** (all 1,794, unfitted) | hundreds | 569s |
+| routed pair | **83.6%** (test halves) | hundreds | 569s |
+
+Three things have to be said plainly about that.
+
+**The gain is prompting, not our training.** The base model does this; our fine-tune cannot. Asked
+to reason, the submitted checkpoint answers 1,594 items in 24 seconds — the SFT trained the habit
+out. Reasoning is worth roughly ten points on this corpus and our training removed our access to it,
+which is a cost of the recipe and is not visible in any in-domain number.
+
+**Our training still contributes, and only through the route.** The +1.5 points the routed pair adds
+over reasoning alone is the checkpoint earning its place: it is right on 117 native rows the reasoner
+misses. That is the honest size of what the fine-tune adds on this corpus.
+
+**The routing rule is fitted and it overfits.** Two thresholds on 299 development rows score 86.29%
+there and 81.60% on the test half. The test figure is the one to believe.
+
+The judged metric is unaffected: held-out OpenFGA is 87.4% for the submitted checkpoint, direct, in 8
+tokens.
+
 ## How to reproduce
 
 - **Evaluate:** `HALO_EVAL_URL=http://localhost:8000/v1 HALO_EVAL_MODEL=adityakm24/qwen3-4b-cyber-auth-halo bash ft_cyber_auth/reproduce.sh`
