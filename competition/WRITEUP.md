@@ -282,46 +282,44 @@ other way.
 The targeted intervention this implies is `check` data heavy in `and` and `but not` and their
 combinations — not more data at external scale, which we already match, and not more balancing.
 
-### The Cedar collapse is introduced after Stage-1 SFT
+### The Cedar drift across stages, and a claim we withdraw
 
-Every arm in the `v19 → v24-soup` lineage answers BLOCK on all 46 Cedar items of
-AuthorizationPairs. Two explanations were tested and both are wrong.
+An earlier revision of this file said every arm in the `v19 → v24-soup` lineage answers BLOCK on all
+46 Cedar items of AuthorizationPairs, and attributed a 37-point collapse to the stages after
+Stage-1 SFT. **That was wrong, and the error was ours.** The 46/46 figure came from three arms
+measured on 3 December — `sft_balanced` checkpoints that are not in this lineage — and was never
+measured on the submitted model. Scored directly, `v24-soup` does not collapse: it answers ALLOW on
+**30 of 46** and scores **60.87%**.
 
-**Not label balance.** `ft_cyber_auth/balance.py` resamples each family to its own decision-level
-target by exponential tilting. Measured on `sft_v21.jsonl`, the file those arms actually trained on,
-Cedar is already **49.26% allow** — the 32.3% figure we first quoted is the shipped corpus straight
-out of `prepare.py`, which is the input to an assembly step that had already balanced it. Balanced
-data, collapsed output.
+What the stages actually do, every arm scored through the same renderer, 1 seed:
 
-**Not rendering.** A fresh per-family-tilted SFT arm, scored through the *same* `transfer.py`
-renderer, says ALLOW on **32 of those 46** where `v24-soup` says it on none, taking Cedar accuracy
-from 34.78% to 60.87% and the language track from 81.0% to 87.5%. Same renderer, same items,
-opposite behaviour. A second team reports no collapse on the identical corpus wording with a 7B
-model.
-
-**It is the later stages, and the trade is measurable.** Scoring the lineage's own Stage-1 SFT
-(`sft-v19-surgical`) through the same renderer:
-
-| on AuthorizationPairs | Stage-1 SFT | first offline GRPO | `v24-soup`, final |
+| on AuthorizationPairs | Stage-1 SFT | first offline GRPO | `v24-soup` |
 |---|---:|---:|---:|
-| Cedar (46) — said ALLOW | **73.91%** | **76.09%** | 0.00% |
-| Cedar accuracy | **73.91%** | 71.74% | 34.78% |
-| OpenFGA (1,548) | 67.38% | 68.93% | **74.94%** |
+| Cedar (46) — said ALLOW | 73.91% | 76.09% | 65.22% |
+| Cedar accuracy | **73.91%** | 71.74% | 60.87% |
+| OpenFGA (1,548) | 67.38% | 68.93% | **71.25%** |
 | language (200) | 79.50% | 81.50% | 81.00% |
 
-Neither early stage collapses. Both sit **above the Cedar set's own 65.22% always-ALLOW floor**, and
-Stage-1's 73.91% is the best external Cedar number anything of ours has reached. The collapse
-therefore happens somewhere in the later GRPO rounds and the soups — after the first, before the
-last — and whatever it is buys **+6.0 points of OpenFGA transfer** across that span while paying a
-**37-point Cedar collapse**, from answering ALLOW on 35 of 46 to answering it on none.
+So the lineage trades about **13 points of external Cedar for about 4 points of external OpenFGA**.
+That is a real direction and a much smaller one than we claimed. On 46 items, 13 points is six tasks,
+and we would not rest anything on it without a wider Cedar set.
 
-We have not narrowed it past that span, and we are not claiming a single culprit stage.
+### Weight-space blending does not recover it
 
-So the collapse is a cost of our own GRPO and souping, not of the data, the renderer or the corpus —
-and it is a trade nobody chose, because no run before today scored an intermediate stage on an
-external corpus. That arm is not a champion and is not submitted — 1,683 rows against
-many stages, so its OpenFGA transfer falls to 67.57% — and its 60.87% still sits under that set's own
-65.22% always-ALLOW floor. It has stopped being degenerate, not become good.
+Souping the pre-collapse Stage-1 SFT back into the champion, at 5%, 15%, 30% and 50%, moves external
+Cedar by at most **one task** (28/46 to 29/46) and costs **0.85 to 1.28 points** of the judged
+metric. Measured against the correct baseline the blends are neutral at best:
+
+| Stage-1 weight | OpenFGA | Cedar | pooled native | judged metric |
+|---|---:|---:|---:|---:|
+| 0% — `v24-soup` | 71.25% | 60.87% | 70.95% | **87.39%** |
+| 5% | **71.51%** | 63.04% | **71.27%** | not measured |
+| 15% | 71.19% | 63.04% | 70.95% | not measured |
+| 30% | 71.12% | 63.04% | 70.89% | 86.54% |
+| 50% | 70.48% | 60.87% | 70.20% | 86.11% |
+
+The experiment is reported because it was run and because its premise was false, not because it
+produced a better model. It did not.
 
 ## How to reproduce
 
