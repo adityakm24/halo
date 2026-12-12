@@ -299,8 +299,24 @@ from 34.78% to 60.87% and the language track from 81.0% to 87.5%. Same renderer,
 opposite behaviour. A second team reports no collapse on the identical corpus wording with a 7B
 model.
 
-So the collapse is something **the GRPO and soup stages introduce**, which is a sharper claim than
-either explanation it replaces. That arm is not a champion and is not submitted — 1,683 rows against
+**It is the later stages, and the trade is measurable.** Scoring the lineage's own Stage-1 SFT
+(`sft-v19-surgical`) through the same renderer:
+
+| on AuthorizationPairs | Stage-1 SFT | `v24-soup` (after GRPO + soups) |
+|---|---:|---:|
+| Cedar (46) — said ALLOW | **73.91%** | 0.00% |
+| Cedar accuracy | **73.91%** | 34.78% |
+| OpenFGA (1,548) | 67.38% | **74.94%** |
+| language (200) | 79.50% | 81.00% |
+
+Stage-1 does not collapse at all: 73.91% on the 46 Cedar items is **above that set's own 65.22%
+always-ALLOW floor**, and it is the best external Cedar number anything of ours has reached. The
+stages that follow buy **+7.6 points of OpenFGA transfer** and pay for it with a **39-point Cedar
+collapse**, from 73.91% to 34.78% and from answering ALLOW on 34 of 46 to answering it on none.
+
+So the collapse is a cost of our own GRPO and souping, not of the data, the renderer or the corpus —
+and it is a trade nobody chose, because no run before today scored an intermediate stage on an
+external corpus. That arm is not a champion and is not submitted — 1,683 rows against
 many stages, so its OpenFGA transfer falls to 67.57% — and its 60.87% still sits under that set's own
 65.22% always-ALLOW floor. It has stopped being degenerate, not become good.
 
