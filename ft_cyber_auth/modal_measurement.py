@@ -137,6 +137,80 @@ PHASES = {
             "seeds": 3,
         },
     ],
+    # Reads the ALLOW-vs-BLOCK margin rather than the emitted label, so the ranking can be scored on
+    # its own and a threshold fitted where it belongs instead of left at the model's default.
+    "margin": [
+        {"name": "margin-native", "scorer": "calibrate", "track": "native", "max_tokens": 8, "seeds": 1},
+        {"name": "margin-language", "scorer": "calibrate", "track": "language", "max_tokens": 8, "seeds": 1},
+    ],
+    # Reasoning over the trained layout, single greedy pass and then a self-consistency vote.
+    "cot": [
+        {"name": "cot-greedy", "scorer": "calibrate", "track": "native", "render": "cot", "max_tokens": 512, "seeds": 1},
+        {
+            "name": "cot-greedy-language",
+            "scorer": "calibrate",
+            "track": "language",
+            "render": "cot-corpus",
+            "max_tokens": 512,
+            "seeds": 1,
+        },
+    ],
+    # Phani's result is CoT on the stock base model, which our SFT can no longer do. We own the same
+    # base, so we can run his arm ourselves and keep it as a second, decorrelated opinion.
+    "cot-base": [
+        {
+            "name": "base-cot-native",
+            "scorer": "calibrate",
+            "track": "native",
+            "render": "cot-corpus",
+            "max_tokens": 512,
+            "seeds": 1,
+        },
+        {
+            "name": "base-cot-language",
+            "scorer": "calibrate",
+            "track": "language",
+            "render": "cot-corpus",
+            "max_tokens": 512,
+            "seeds": 1,
+        },
+    ],
+    # A vote share is a real confidence where the first token's log-odds saturate: when ALLOW never
+    # reaches the top-20, every such row carries the same margin and the threshold can only separate
+    # "some mass" from "none".
+    "vote": [
+        {
+            "name": "trained-vote5",
+            "scorer": "calibrate",
+            "track": "native",
+            "render": "trained",
+            "samples": 5,
+            "max_tokens": 16,
+            "seeds": 1,
+        },
+    ],
+    "cot-vote": [
+        {
+            "name": "cot-vote5",
+            "scorer": "calibrate",
+            "track": "native",
+            "render": "cot",
+            "samples": 5,
+            "max_tokens": 512,
+            "seeds": 1,
+        },
+    ],
+    # The same rows, asked in the layout and answer shape the model was actually trained on.
+    "native-format": [
+        {
+            "name": "native-format",
+            "scorer": "calibrate",
+            "track": "native",
+            "render": "trained",
+            "max_tokens": 16,
+            "seeds": 1,
+        },
+    ],
     "calibration": CALIBRATION_JOBS,
     "gauntlet": [{"name": "gauntlet-40", "split": "gauntlet", "scorer": "gauntlet_check", "max_tokens": 256, "seeds": 1}],
     "eval_full": [
@@ -175,6 +249,9 @@ PHASES = {
 SCORER_FLAGS = ("temperature", "limit", "family", "measured_only", "track")
 #: The transfer corpus, downloaded beside the bundle and scored by its own module.
 TRANSFER_DATA = "/cache/transfer/authorizationpairs.jsonl"
+#: The same corpus carrying its published development/test split, so a threshold can be fitted on
+#: one half and read on the other instead of on the rows it was chosen from.
+SPLIT_TRANSFER_DATA = "/cache/transfer/authorizationpairs_split.jsonl"
 
 serving = (
     modal.Image.debian_slim(python_version="3.12")
@@ -263,7 +340,10 @@ class _Status:
             "host": facts,
             "stage": "starting",
             "started_at": self.started,
-            "jobs": [{"name": job["name"], "split": job["split"], "state": "pending"} for job in jobs],
+            "jobs": [
+                {"name": job["name"], "split": job.get("split", job.get("track", "-")), "state": "pending"}
+                for job in jobs
+            ],
             "samples": [],
         }
         self._watched: Path | None = None
@@ -436,6 +516,49 @@ def _run_job(job: dict, out: Path, watched: Path, served: str) -> dict:
                     "n": raw["n"],
                     "strict": overall,
                     "dense": overall,
+                    "mean_completion_tokens": 0.0,
+                    "truncated": 0.0,
+                }
+            },
+        }
+    if job.get("scorer") == "calibrate":
+        command = [
+            "python",
+            "-m",
+            "ft_cyber_auth.calibrate",
+            "--data",
+            SPLIT_TRANSFER_DATA,
+            "--base_url",
+            f"http://127.0.0.1:{SERVER_PORT}/v1",
+            "--model",
+            served,
+            "--track",
+            job.get("track", "native"),
+            "--render",
+            job.get("render", "corpus"),
+            "--samples",
+            str(job.get("samples", 1)),
+            "--max_tokens",
+            str(job["max_tokens"]),
+            "--out",
+            str(result),
+        ]
+        # check=True alone reports only the exit code, which says nothing about why a scorer died.
+        finished = subprocess.run(command, cwd="/root", capture_output=True, text=True)
+        if finished.returncode != 0:
+            print(finished.stdout[-3000:], flush=True)
+            print(finished.stderr[-4000:], flush=True)
+            raise RuntimeError(f"calibrate exited with {finished.returncode}; its output is above")
+        raw = json.loads(result.read_text())
+        summary = raw["summary"]
+        return {
+            **raw,
+            "samples": summary["n"],
+            "pooled": {
+                "all": {
+                    "n": summary["n"],
+                    "strict": summary.get("emitted_label_accuracy") or 0.0,
+                    "dense": summary.get("auc") or 0.0,
                     "mean_completion_tokens": 0.0,
                     "truncated": 0.0,
                 }
