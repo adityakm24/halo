@@ -92,6 +92,8 @@ result:
   - {label: "AuthorizationPairs pooled 1794, base model + chain-of-thought, unfitted", baseline: 0.6851, value: 0.8222}
   - {label: "AuthorizationPairs pooled test halves, routed checkpoint + chain-of-thought", baseline: 0.6851, value: 0.8364}
   - {label: "AuthorizationPairs native test half, chain-of-thought alone", baseline: 0.6851, value: 0.8011}
+  - {label: "AuthorizationPairs native test half, reasoning escalated on 60% of rows (share chosen on dev)", baseline: 0.6851, value: 0.8160}
+  - {label: "compute of that escalated system, as a fraction of reasoning on every row", baseline: 1.0, value: 0.63}
   - {label: "mean completion tokens, OpenFGA", baseline: 9.0, value: 8.0}
   - {label: "mean completion tokens, Cedar probe", baseline: 150.8, value: 78.0}
   - {label: "mean completion tokens, generated Cedar, shipped shape", baseline: 131.0, value: 69.0}

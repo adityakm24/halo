@@ -209,7 +209,23 @@ half — gives **81.60% native against 80.11% for reasoning alone, and 83.64% po
 |---|---|---|---|
 | submitted checkpoint, direct | 71.3% | 8 | 16s |
 | base model + chain-of-thought | **82.2%** (all 1,794, unfitted) | hundreds | 569s |
-| routed pair | **83.6%** (test halves) | hundreds | 569s |
+| routed pair | **83.6%** (test halves) | hundreds | 358s |
+
+**The route is also the cheaper system, which is the part we think matters.** The checkpoint answers
+first in 8 tokens; only rows near its decision boundary go to the reasoning model. With the boundary
+and the escalated share both chosen on the development half and read on test:
+
+| share escalated | native accuracy | compute vs reasoning on everything |
+|---|---|---|
+| 0% — checkpoint alone | 74.79% | 3% |
+| 30% | 79.26% | 33% |
+| **60% — chosen on development** | **81.60%** | **63%** |
+| 100% — reasoning on everything | 80.11% | 103% |
+
+Reasoning on every row is dearer *and* worse. The reasoning model is wrong on rows the checkpoint
+gets right, so escalating everything discards correct answers — accuracy peaks inside the curve
+while cost rises monotonically. Spending reasoning only where the cheap model is unsure is worth
++1.5 points over spending it everywhere, at 37% less compute.
 
 **The honest reading is that the gain is prompting, not our training.** Reasoning is worth about ten
 points on this corpus, the base model can do it, and our fine-tune cannot: asked to reason, the

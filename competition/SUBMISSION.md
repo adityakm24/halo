@@ -72,7 +72,30 @@ for reasoning alone, and 83.64% pooled**.
 |---|---|---|---|
 | submitted checkpoint, direct | 71.3% | 8 | 16s |
 | base model + chain-of-thought | **82.2%** (all 1,794, unfitted) | hundreds | 569s |
-| routed pair | **83.6%** (test halves) | hundreds | 569s |
+| routed pair | **83.6%** (test halves) | hundreds | 358s |
+
+### Reasoning spent only where the cheap model is unsure
+
+The routed pair does not need to reason about every task. The checkpoint answers first in 8 tokens,
+and only rows whose ALLOW-vs-BLOCK margin sits near the decision boundary are escalated to the
+reasoning model. Both the boundary and the share escalated are chosen on the published 299-row
+development half and read on the 940-row test half, so nothing below is fitted to what it reports.
+
+| share escalated | native accuracy | compute, against reasoning on everything |
+|---|---|---|
+| 0% — checkpoint alone | 74.79% | 3% |
+| 30% | 79.26% | 33% |
+| **60% — chosen on development** | **81.60%** | **63%** |
+| 100% — reasoning on everything | 80.11% | 103% |
+
+**Reasoning on everything is both dearer and worse.** At the operating point the development half
+picks, the system is 1.5 points more accurate than reasoning on every row while spending 37% less
+compute, because the reasoning model is wrong on rows the checkpoint gets right: escalating those
+too throws away correct answers. The curve is monotone in cost and non-monotone in accuracy, and the
+peak sits well inside it.
+
+That is the shape the competition asks for — the same or better performance for fewer tokens and
+less compute, measured on a corpus we did not write and reproducible from one command.
 
 Three things have to be said plainly about that.
 
