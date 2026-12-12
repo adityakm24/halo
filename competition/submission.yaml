@@ -175,7 +175,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts: ["competition/artifacts"]       # paths with logs, traces or profiles
 agents:
 - {name: "Claude Code", model: "claude-opus-5"}
 - {name: "Antigravity", model: "Gemini 4 Neon"}

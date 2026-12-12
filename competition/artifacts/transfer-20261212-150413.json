@@ -1,0 +1,675 @@
+{
+  "run_id": "transfer-20261212-150413",
+  "model": "/cache/models/soup-v24-s75-50-50",
+  "adapter": "",
+  "host": {
+    "gpu_requested": "L40S",
+    "device": "NVIDIA L40S, 620.70.10",
+    "model": "/cache/models/soup-v24-s75-50-50",
+    "vllm_version": "0.32.0",
+    "gpu_sample": {
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 33.24,
+      "temperature_c": 35.63
+    },
+    "cache_free_gib": 381.5,
+    "host_mem": "MemAvailable:   946705264 kB"
+  },
+  "server_ready_seconds": 125.0,
+  "dataset_report": {
+    "tasks": 1000,
+    "families": {
+      "cedar_authorization": 610,
+      "openfga-check": 140,
+      "openfga-list-objects": 250
+    },
+    "splits": {
+      "cedar_probe": {
+        "cedar_authorization": 61
+      },
+      "eval": {
+        "openfga-check": 33,
+        "openfga-list-objects": 45
+      },
+      "heldout": {
+        "openfga-check": 33,
+        "openfga-list-objects": 45
+      },
+      "train": {
+        "cedar_authorization": 549,
+        "openfga-check": 74,
+        "openfga-list-objects": 160
+      }
+    },
+    "openfga_components": {
+      "count": 129,
+      "size_histogram": {
+        "1": 30,
+        "2": 31,
+        "3": 25,
+        "4": 22,
+        "5": 8,
+        "6": 8,
+        "7": 3,
+        "12": 1,
+        "14": 1
+      },
+      "largest": 14,
+      "components_cut_by_a_split": {}
+    },
+    "cedar_partitionable": false,
+    "cedar_group_id_is_unique_per_task": true,
+    "difficulty_measurement_coverage": {
+      "cedar_authorization": 113
+    },
+    "reference_policies": {
+      "blind_constant": {
+        "cedar_authorization": {
+          "n": 610,
+          "strict": 0.0,
+          "dense": 0.586236
+        },
+        "openfga-check": {
+          "n": 140,
+          "strict": 0.0,
+          "dense": 0.491309
+        },
+        "openfga-list-objects": {
+          "n": 250,
+          "strict": 0.36,
+          "dense": 0.36
+        },
+        "all": {
+          "n": 1000,
+          "strict": 0.09,
+          "dense": 0.516387
+        }
+      },
+      "majority_at_correct_shape": {
+        "cedar_authorization": {
+          "n": 610,
+          "strict": 0.0,
+          "dense": 0.587138
+        },
+        "openfga-check": {
+          "n": 140,
+          "strict": 0.321429,
+          "dense": 0.572653
+        },
+        "openfga-list-objects": {
+          "n": 250,
+          "strict": 0.36,
+          "dense": 0.36
+        },
+        "all": {
+          "n": 1000,
+          "strict": 0.135,
+          "dense": 0.528326
+        }
+      }
+    },
+    "prompt_characters": {
+      "min": 856,
+      "mean": 2089.6,
+      "max": 4592
+    },
+    "sft_rows": 783
+  },
+  "scores": {
+    "transfer-native": {
+      "model": "/cache/models/soup-v24-s75-50-50",
+      "dataset": "Egbertjing/authorizationpairs",
+      "track": "native",
+      "seeds": 1,
+      "temperature": 0.0,
+      "max_tokens": 16,
+      "samples": 1594,
+      "tasks": 1594,
+      "pooled": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.709536,
+          "majority_label_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.481807,
+          "mean_completion_tokens": 2.0,
+          "groups": 1550,
+          "groups_all_correct": 0.701935
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.608696,
+          "majority_label_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.652174,
+          "mean_completion_tokens": 2.0,
+          "groups": 44,
+          "groups_all_correct": 0.590909
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.712532,
+          "majority_label_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.476744,
+          "mean_completion_tokens": 2.0,
+          "groups": 1506,
+          "groups_all_correct": 0.705179
+        }
+      }
+    },
+    "transfer-language": {
+      "model": "/cache/models/soup-v24-s75-50-50",
+      "dataset": "Egbertjing/authorizationpairs",
+      "track": "language",
+      "seeds": 1,
+      "temperature": 0.0,
+      "max_tokens": 16,
+      "samples": 200,
+      "tasks": 200,
+      "pooled": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.81,
+          "majority_label_floor": 0.5,
+          "majority_label": "BLOCK",
+          "answered": 1.0,
+          "said_allow": 0.47,
+          "mean_completion_tokens": 2.0,
+          "groups": 50,
+          "groups_all_correct": 0.48
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.833333,
+          "majority_label_floor": 0.5,
+          "majority_label": "BLOCK",
+          "answered": 1.0,
+          "said_allow": 0.583333,
+          "mean_completion_tokens": 2.0,
+          "groups": 6,
+          "groups_all_correct": 0.5
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.863636,
+          "majority_label_floor": 0.5,
+          "majority_label": "BLOCK",
+          "answered": 1.0,
+          "said_allow": 0.5,
+          "mean_completion_tokens": 2.0,
+          "groups": 11,
+          "groups_all_correct": 0.636364
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.909091,
+          "majority_label_floor": 0.5,
+          "majority_label": "BLOCK",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "mean_completion_tokens": 2.0,
+          "groups": 11,
+          "groups_all_correct": 0.727273
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.613636,
+          "majority_label_floor": 0.5,
+          "majority_label": "BLOCK",
+          "answered": 1.0,
+          "said_allow": 0.25,
+          "mean_completion_tokens": 2.0,
+          "groups": 11,
+          "groups_all_correct": 0.090909
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.840909,
+          "majority_label_floor": 0.5,
+          "majority_label": "BLOCK",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "mean_completion_tokens": 2.0,
+          "groups": 11,
+          "groups_all_correct": 0.454545
+        }
+      }
+    }
+  },
+  "gpu_samples": [
+    {
+      "at": 1797068058.544984,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 33.24,
+      "temperature_c": 35.63
+    },
+    {
+      "at": 1797068061.5992413,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 33.26,
+      "temperature_c": 35.17
+    },
+    {
+      "at": 1797068064.6472642,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 33.01,
+      "temperature_c": 34.79
+    },
+    {
+      "at": 1797068067.701799,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 33.05,
+      "temperature_c": 34.39
+    },
+    {
+      "at": 1797068070.7497413,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 33.01,
+      "temperature_c": 34.12
+    },
+    {
+      "at": 1797068073.8020942,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.89,
+      "temperature_c": 33.81
+    },
+    {
+      "at": 1797068076.8560927,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.78,
+      "temperature_c": 33.49
+    },
+    {
+      "at": 1797068079.905956,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.77,
+      "temperature_c": 33.11
+    },
+    {
+      "at": 1797068082.9577737,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.77,
+      "temperature_c": 32.91
+    },
+    {
+      "at": 1797068086.0158796,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.67,
+      "temperature_c": 32.68
+    },
+    {
+      "at": 1797068089.069008,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.55,
+      "temperature_c": 32.42
+    },
+    {
+      "at": 1797068092.1183007,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.54,
+      "temperature_c": 32.22
+    },
+    {
+      "at": 1797068095.1646621,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.55,
+      "temperature_c": 31.98
+    },
+    {
+      "at": 1797068098.2238624,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.55,
+      "temperature_c": 31.78
+    },
+    {
+      "at": 1797068101.2785053,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.53,
+      "temperature_c": 31.58
+    },
+    {
+      "at": 1797068104.3358815,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 3.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 32.53,
+      "temperature_c": 31.38
+    },
+    {
+      "at": 1797068107.386351,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 1641.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 72.88,
+      "temperature_c": 32.71
+    },
+    {
+      "at": 1797068110.43799,
+      "utilization_percent": 9.0,
+      "memory_used_mib": 9221.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 82.09,
+      "temperature_c": 33.17
+    },
+    {
+      "at": 1797068113.489264,
+      "utilization_percent": 19.0,
+      "memory_used_mib": 8351.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 81.59,
+      "temperature_c": 33.43
+    },
+    {
+      "at": 1797068116.5354004,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 8525.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 79.85,
+      "temperature_c": 33.46
+    },
+    {
+      "at": 1797068119.5929284,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 8525.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 80.06,
+      "temperature_c": 33.58
+    },
+    {
+      "at": 1797068122.6454933,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 8525.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 80.47,
+      "temperature_c": 33.66
+    },
+    {
+      "at": 1797068125.6974316,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 8629.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 81.82,
+      "temperature_c": 33.87
+    },
+    {
+      "at": 1797068128.7553384,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 8725.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 93.61,
+      "temperature_c": 34.24
+    },
+    {
+      "at": 1797068131.8068995,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 8725.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 81.73,
+      "temperature_c": 34.36
+    },
+    {
+      "at": 1797068134.8633845,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 8525.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 131.41,
+      "temperature_c": 34.79
+    },
+    {
+      "at": 1797068137.9175994,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 8525.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 80.79,
+      "temperature_c": 34.5
+    },
+    {
+      "at": 1797068140.9704142,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 9477.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 81.61,
+      "temperature_c": 34.68
+    },
+    {
+      "at": 1797068144.0239615,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 9477.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 81.34,
+      "temperature_c": 34.65
+    },
+    {
+      "at": 1797068147.0756617,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 9611.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 84.25,
+      "temperature_c": 35.02
+    },
+    {
+      "at": 1797068150.1267667,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 9611.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 80.78,
+      "temperature_c": 34.85
+    },
+    {
+      "at": 1797068153.1775873,
+      "utilization_percent": 38.0,
+      "memory_used_mib": 9269.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 151.0,
+      "temperature_c": 38.03
+    },
+    {
+      "at": 1797068156.2297127,
+      "utilization_percent": 17.0,
+      "memory_used_mib": 9481.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 102.4,
+      "temperature_c": 36.99
+    },
+    {
+      "at": 1797068159.2842216,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 40785.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 85.03,
+      "temperature_c": 35.75
+    },
+    {
+      "at": 1797068162.3323364,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 40869.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 80.24,
+      "temperature_c": 35.43
+    },
+    {
+      "at": 1797068165.3845994,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 40871.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 81.72,
+      "temperature_c": 35.46
+    },
+    {
+      "at": 1797068168.4345546,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 40871.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 81.29,
+      "temperature_c": 35.34
+    },
+    {
+      "at": 1797068171.4814403,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 40871.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 80.11,
+      "temperature_c": 35.25
+    },
+    {
+      "at": 1797068174.5309503,
+      "utilization_percent": 21.0,
+      "memory_used_mib": 40669.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 151.59,
+      "temperature_c": 37.6
+    },
+    {
+      "at": 1797068177.5875134,
+      "utilization_percent": 37.0,
+      "memory_used_mib": 40735.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 127.52,
+      "temperature_c": 38.87
+    },
+    {
+      "at": 1797068180.643755,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 40811.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 80.86,
+      "temperature_c": 36.21
+    },
+    {
+      "at": 1797068183.6942384,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 40811.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 81.03,
+      "temperature_c": 35.98
+    },
+    {
+      "at": 1797068186.746762,
+      "utilization_percent": 0.0,
+      "memory_used_mib": 40811.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 80.78,
+      "temperature_c": 35.83
+    },
+    {
+      "at": 1797068189.807823,
+      "utilization_percent": 100.0,
+      "memory_used_mib": 41079.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 347.18,
+      "temperature_c": 49.57,
+      "requests": {
+        "done": 313,
+        "total": 1594
+      }
+    },
+    {
+      "at": 1797068192.8588002,
+      "utilization_percent": 100.0,
+      "memory_used_mib": 41079.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 333.68,
+      "temperature_c": 52.12,
+      "requests": {
+        "done": 706,
+        "total": 1594
+      }
+    },
+    {
+      "at": 1797068195.914804,
+      "utilization_percent": 100.0,
+      "memory_used_mib": 41079.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 331.15,
+      "temperature_c": 52.88,
+      "requests": {
+        "done": 1147,
+        "total": 1594
+      }
+    },
+    {
+      "at": 1797068198.981172,
+      "utilization_percent": 100.0,
+      "memory_used_mib": 41079.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 336.16,
+      "temperature_c": 55.22,
+      "requests": {
+        "done": 1564,
+        "total": 1594
+      }
+    },
+    {
+      "at": 1797068202.0319939,
+      "utilization_percent": 100.0,
+      "memory_used_mib": 41079.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 345.92,
+      "temperature_c": 56.63,
+      "requests": {
+        "done": 48,
+        "total": 200
+      }
+    },
+    {
+      "at": 1797068205.095766,
+      "utilization_percent": 100.0,
+      "memory_used_mib": 41079.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 350.69,
+      "temperature_c": 58.11,
+      "requests": {
+        "done": 118,
+        "total": 200
+      }
+    },
+    {
+      "at": 1797068208.1499622,
+      "utilization_percent": 100.0,
+      "memory_used_mib": 41079.0,
+      "memory_total_mib": 46068.0,
+      "power_watts": 350.99,
+      "temperature_c": 59.27,
+      "requests": {
+        "done": 193,
+        "total": 200
+      }
+    }
+  ]
+}
