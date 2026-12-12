@@ -14,7 +14,7 @@ Inkling 2 Mini Base is the pretrained checkpoint behind Inkling 2 Mini, released
 11 December 2026 under Apache-2.0, with 26.4B total and 5.4B active parameters. It had
 never been post-trained for anything.
 
-One epoch of LoRA SFT in Halo 1.3.0, on 2,950 authorization verdict rows whose labels come
+One epoch of LoRA SFT in Halo 1.3.0, on all 7,795 rows of `sft_balanced_v9`, whose verdict labels come
 from the Cedar and OpenFGA engines rather than from any model, teaches it to decide
 authorization requests. The reported checkpoint is the **half-epoch** one, chosen on dev.
 
@@ -48,17 +48,26 @@ Both numbers are in the manifest's `points`. The +9.2 is the one to quote when t
 question is what the training taught; the +26.9 is the one to quote when the question is
 what the model could do out of the box.
 
-## One caveat before comparing across models
+## The scoring question, closed
+
+@binga checked the predictions after this draft was written. On **all 1,375 test items** the
+top token over the **full vocabulary** is the chosen answer token. So greedy decoding returns the
+same 88.5%, and the log-prob read inflates nothing. The Inkling 2 Mini comparison rows use the
+same scoring and are like for like.
+
+## One caveat that survives
 
 The Inkling answer is read as the more likely of the two tokens `ALLOW` and `BLOCK` at the
 first answer position: one deterministic forward pass, no sampling. The Qwen3-4B rows that
 appear beside it in the team's tables are **greedy generated replies**. The two are not the
 same measurement, so a cross-model gap stated in points compares two scoring methods as
-well as two models. Phani's own README states the method; this note is only so that the
-comparison is not read as like for like.
+well as two models. @binga is changing the README headline accordingly.
+
+A second caveat runs the other way, in Inkling 2 Mini's favour: it is a reasoning model, and this
+scoring does not let it reason before answering, so its 70.3% is probably understated.
 
 Because the read is a single deterministic forward pass, repeating it changes nothing, and
-`result.repeats` is 1 rather than 3.
+`result.repeats` is 1. @binga plans three runs per side regardless, which the manifest asks for.
 
 ## Training
 
@@ -82,9 +91,9 @@ omission.
 
 ## How to reproduce
 
-```
-python people/binga/experiments/inkling2-mini-base-cyber-auth/launch.py --mini-base
-```
+`launch.py` takes `<run> <stages>` and `--mini`, needs Modal and a token, and a full eval is about
+19 minutes per model at batch 1. So it is **not** a one-command rerun yet. @binga is adding a plain
+batched eval script, which is what `run.command` needs.
 
 `results/summary.json` on this branch holds every number in the table above, and
 `results/preds/*.jsonl.gz` holds the per-item predictions behind each one.
