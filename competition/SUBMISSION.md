@@ -174,17 +174,20 @@ model.
 **It is the later stages, and the trade is measurable.** Scoring the lineage's own Stage-1 SFT
 (`sft-v19-surgical`) through the same renderer:
 
-| on AuthorizationPairs | Stage-1 SFT | `v24-soup` (after GRPO + soups) |
-|---|---:|---:|
-| Cedar (46) — said ALLOW | **73.91%** | 0.00% |
-| Cedar accuracy | **73.91%** | 34.78% |
-| OpenFGA (1,548) | 67.38% | **74.94%** |
-| language (200) | 79.50% | 81.00% |
+| on AuthorizationPairs | Stage-1 SFT | first offline GRPO | `v24-soup`, final |
+|---|---:|---:|---:|
+| Cedar (46) — said ALLOW | **73.91%** | **76.09%** | 0.00% |
+| Cedar accuracy | **73.91%** | 71.74% | 34.78% |
+| OpenFGA (1,548) | 67.38% | 68.93% | **74.94%** |
+| language (200) | 79.50% | 81.50% | 81.00% |
 
-Stage-1 does not collapse at all: 73.91% on the 46 Cedar items is **above that set's own 65.22%
-always-ALLOW floor**, and it is the best external Cedar number anything of ours has reached. The
-stages that follow buy **+7.6 points of OpenFGA transfer** and pay for it with a **39-point Cedar
-collapse**, from 73.91% to 34.78% and from answering ALLOW on 34 of 46 to answering it on none.
+Neither early stage collapses. Both sit **above the Cedar set's own 65.22% always-ALLOW floor**, and
+Stage-1's 73.91% is the best external Cedar number anything of ours has reached. The collapse
+therefore happens somewhere in the later GRPO rounds and the soups — after the first, before the
+last — and whatever it is buys **+6.0 points of OpenFGA transfer** across that span while paying a
+**37-point Cedar collapse**, from answering ALLOW on 35 of 46 to answering it on none.
+
+We have not narrowed it past that span, and we are not claiming a single culprit stage.
 
 So the collapse is a cost of our own GRPO and souping, not of the data, the renderer or the corpus —
 and it is a trade nobody chose, because no run before today scored an intermediate stage on an
