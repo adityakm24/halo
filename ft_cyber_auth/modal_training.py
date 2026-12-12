@@ -59,6 +59,10 @@ STAGES = {
         "scripts/training/sft.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-disjoint-matched.yaml",
     ),
+    "sft_perfamily": (
+        "scripts/training/sft.py",
+        "ft_cyber_auth/configs/qwen3-4b-cyber-auth-sft-perfamily.yaml",
+    ),
     "offline_grpo": (
         "scripts/training/grpo/offline.py",
         "ft_cyber_auth/configs/qwen3-4b-cyber-auth-offline-grpo.yaml",

@@ -1,0 +1,71 @@
+# SFT, per-family balanced — the correction the aggregate one never made.
+#
+# Balancing the corpus as a whole hid a per-family skew. Measured at the decision level on the
+# shipped training split: Cedar is 32.3% allow across its 2,190 request decisions, against 57.5%
+# for openfga-check and 60.0% for openfga-list-objects. One aggregate correction therefore
+# over-corrects OpenFGA and leaves Cedar deny-heavy, and the model shows it: on the 46 Cedar items
+# of AuthorizationPairs every trained arm so far answers BLOCK 46 times out of 46.
+#
+# ft_cyber_auth/balance.py resamples each family to its own target by exponential tilting, keeping
+# every family's size and editing no label. Cedar lands at 49.8% allow, check at 50.5%,
+# list-objects at 54.4% — the last is coarser because each of its tasks carries a single verdict.
+# The set also folds in the 900 engine-labelled disjoint-domain synthetic Cedar tasks.
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+
+# --- Dataset ---
+dataset:
+- /cache/synthetic/sft_perfamily.jsonl
+conversation_field: prompt
+assistant_message_template: "<|im_start|>assistant\n"
+train_on_completions_only: true
+test_size: 0.02
+
+# --- LoRA ---
+# Identical to arm C, so the adapter shape is not a variable.
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+lora_task_type: CAUSAL_LM
+
+# --- Training ---
+# 500 rows at 16 per optimizer step is 31 steps an epoch, 62 in all. Warmup is 8 rather than arm C's
+# 16 to keep it at the same ~13% of the schedule; the rate and the shape of the decay are unchanged.
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8
+num_train_epochs: 2.0
+learning_rate: 5.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 8
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# --- Sequence length ---
+# These tasks carry 2-5 policies and 3-6 requests against the shipped corpus's 1-2 and 3-4, so they
+# are larger by construction: the longest row is about 8,100 characters, over 2,048 tokens. At arm
+# C's max_length it would be truncated with no error, which corrupts an answer silently, so the
+# window is doubled and the micro-batch halved to keep activation memory and the optimizer step the
+# same as arm C's.
+max_length: 4096
+packing: false
+
+# --- Output ---
+output_dir: /cache/checkpoints/sft-perfamily
+save_only_model: true
+save_total_limit: 1
+eval_strategy: steps
+eval_steps: 15
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none

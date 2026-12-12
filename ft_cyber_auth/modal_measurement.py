@@ -139,6 +139,11 @@ PHASES = {
     ],
     # Reads the ALLOW-vs-BLOCK margin rather than the emitted label, so the ranking can be scored on
     # its own and a threshold fitted where it belongs instead of left at the model's default.
+    # Keeps every sampled answer, so the tasks the model gets wrong can be read rather than counted.
+    "failures": [
+        {"name": "fail-heldout", "split": "heldout", "max_tokens": 8192, "seeds": 1, "trajectories": True},
+        {"name": "fail-eval", "split": "eval", "max_tokens": 8192, "seeds": 1, "trajectories": True},
+    ],
     "margin": [
         {"name": "margin-native", "scorer": "calibrate", "track": "native", "max_tokens": 8, "seeds": 1},
         {"name": "margin-language", "scorer": "calibrate", "track": "language", "max_tokens": 8, "seeds": 1},
@@ -591,8 +596,10 @@ def _run_job(job: dict, out: Path, watched: Path, served: str) -> dict:
         str(result),
         "--progress",
         str(watched),
+        # /results, not the run directory under /cache: measure() commits the results volume, so a
+        # trajectory written to the cache is discarded when the container stops.
         "--trajectories",
-        str(out / "trajectories" / f"{job['name']}.jsonl"),
+        f"/results/trajectories/{job['name']}.jsonl",
     ]
     for flag in SCORER_FLAGS:
         if flag not in job:
