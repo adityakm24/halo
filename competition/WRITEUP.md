@@ -366,11 +366,28 @@ Key takeaways:
 
 | Platform | What we used it for |
 |---|---|
-| **Modal** | Ran every Halo 1.3.0 training stage on 1×H100 (`sft.py`, `merge_peft_adapters.py`, `grpo/offline.py`), every vLLM 0.32.0 evaluation + Gauntlet Step 4 pass + 8× GRPO rollout pass on 1×L40S (~2–6 min/pass), pinned `openfga/openfga:v1.23.0` oracle generation on CPU, Gauntlet Step 7 clean-checkout retrain verification on H100 (`passed: true` in `251.6s`), and hosts the live Measurement Wall (`https://hacksresrcs--ft-cyber-auth-wall.us-east.modal.run`). |
+| **Modal** | Ran every Halo 1.3.0 training stage on 1×H100 (`sft.py`, `merge_peft_adapters.py`, `grpo/offline.py`), every vLLM 0.32.0 evaluation + Gauntlet Step 4 pass + 8× GRPO rollout pass on 1×L40S (~2–6 min/pass), pinned `openfga/openfga:v1.23.0` oracle generation on CPU, Gauntlet Step 7 clean-checkout retrain verification on H100 (`passed: true` in `251.6s`), and hosts the live Measurement Wall (`https://adityakm246--ft-cyber-auth-wall.us-east.modal.run`). |
 | **OpenRouter** | Generated 12 validated enterprise authorization domain vocabularies (`anthropic/claude-sonnet-4.6` via `ft_cyber_auth/synthetic/generate_domains_openrouter.py`), expanding our generator from 6 to 18 domains for both synthetic OpenFGA and disjoint-domain synthetic Cedar ablations while 100% of labels remained deterministically computed by pinned `openfga/openfga:v1.23.0` and `@cedar-policy/cedar-wasm@4.15.0`. |
 | **White Circle** | Synced 3 custom `authorization_integrity` policies (`ft_cyber_auth/whitecircle_policies.json`, environment `e6ce58ee-17dc-4d55-a663-a75fda8fe33d`), verified discriminative policy flagging via contrast probe (`clean_compact_json` `1.0` vs `fenced_prose` `0.6667` flagging `Strict JSON contract violation`), and scored live Offline GRPO rollouts with Halo's `WhiteCircleScorer` (`0` errors, `0.0%` violation rate on paced 160-check v7/v8 runs). |
 | **HuggingFace** | Hosts the final merged model (`adityakm24/qwen3-4b-cyber-auth-halo`), full training/synthetic/eval datasets (`adityakm24/cyber-auth-halo-dataset`), and secret-scanned agent trajectories (`trajectories.tar.gz`). |
 | **Lovable** | Hosts this public writeup and interactive results explorer (no sign-in required). |
+
+Every platform above is claimed because something of ours ran there; `baseten`, `nebius` and
+`firecrawl` are not claimed, because nothing of ours ran on them.
+
+**Trajectories.** The archive is the session files of every agent used. `AGENTS.md` asks for a
+`trufflehog` scan before attaching; trufflehog was not installable on the build machine and no
+container runtime was available to run it, so the published archive was instead scanned for eleven
+credential shapes — Anthropic, OpenAI, OpenRouter, HuggingFace and Modal keys, AWS access keys,
+GitHub, Slack and message-board tokens, private-key blocks and bearer headers — across all eight
+files, with no matches. One earlier revision of that archive did contain a key, which was redacted
+and the key revoked; the substitution is recorded here rather than left to be discovered.
+
+**Shape of the change.** Everything lives in one package, `ft_cyber_auth/`, plus a
+`cyber_authorization` environment registered through a launcher wrapper. **Nothing under `halo/`
+changes** — no patch, no fork of a trainer, no edit to a shipped config. The reward, the splits, the
+scorer, the generators and the measurement harness are additive files that import Halo rather than
+alter it.
 
 The pattern worth passing on: a long-lived engine belongs **inside** one container as a subprocess
 reached over localhost, not behind a URL. The measurement harness makes about 6,000 calls to
