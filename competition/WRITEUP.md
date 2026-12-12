@@ -321,6 +321,32 @@ metric. Measured against the correct baseline the blends are neutral at best:
 The experiment is reported because it was run and because its premise was false, not because it
 produced a better model. It did not.
 
+### Why more generated data cannot move the judged metric
+
+Four data interventions were tried against the held-out failures and each was refuted by measurement
+before or after it was built.
+
+| hypothesis | what the measurement said |
+|---|---|
+| the tasks are bigger than training | failures carry a median 4 `define`s and 2 types; passes 4 and 3 |
+| a label prior | per-decision errors split 8 over-permissive to 5 over-strict |
+| the model has not seen the operators | `sft_v21` carries an intersection in **75%** of its 3,342 check rows against **20%** in the eval |
+| multi-hop traversal is the weakness | traversal fails **6.9%** against a 16.7% baseline — it is the strongest feature |
+
+The last attempt was hard-negative mining: generate a pool, keep what the model gets wrong, train on
+that. The pool was 700 engine-labelled `openfga-check` tasks, 50.01% true, zero engine refusals.
+**The champion scores 95.43% on it — 32 failures in 700, against 16.7% on the real held-out checks.**
+
+So our generator is about **3.7× easier** than the corpus it imitates, and it is easier in a way we
+cannot see: among the pool's own failures the operator shares are indistinguishable from the pool at
+large (intersection 94% against 97%, exclusion 88% against 93%), and the failures carry *fewer*
+definitions than the successes (median 34 against 41). Nothing in the generated distribution
+separates hard from easy.
+
+That bounds what synthesis can do here. Matching the external corpus on size, operator coverage and
+label balance — all of which we do — does not reproduce whatever makes the shipped held-out tasks
+hard. More generated data, of any shape we know how to ask for, will not move the judged metric.
+
 ## How to reproduce
 
 ```bash
