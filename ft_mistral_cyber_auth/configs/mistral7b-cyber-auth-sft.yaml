@@ -1,0 +1,63 @@
+# SFT — Mistral-7B-Instruct-v0.3 LoRA on cyber-auth sft_balanced_v9 (7,795 rows, system folded into the user turn
+# by prep_sft.py), one H100. Derived from examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml and the ministral3 recipe.
+# Launch: modal run modal_train.py::main   (runs scripts/training/sft.py <this config> --output_dir /vol/adapters/<run>)
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-7B-Instruct-v0.3
+
+# --- Dataset ---
+dataset:
+- /vol/data/sft.jsonl
+conversation_field: prompt
+test_size: 0.01
+
+# --- Tokens & chat template ---
+# [/INST] immediately precedes the assistant content, so it is the completions marker; the span ends at </s>.
+train_on_completions_only: true
+assistant_message_template: "[/INST]"
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training ---
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+num_train_epochs: 2.0
+gradient_accumulation_steps: 4
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 20
+seed: 42
+
+# --- Sequence Length & Packing ---
+max_length: 8192
+packing: true
+
+# --- Output ---
+output_dir: checkpoints/sft-mistral7b-cyber-auth-lora
+eval_strategy: steps
+eval_steps: 100
+# Halo writes no separate final save: the per-epoch checkpoints are the adapters (checkpoint-<step>/).
+save_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 4

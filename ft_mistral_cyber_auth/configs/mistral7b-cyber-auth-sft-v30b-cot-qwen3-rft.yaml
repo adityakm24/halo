@@ -1,0 +1,53 @@
+# Experiment 2B (v30b) — Structured Prose CoT RFT-SFT on Mistral-7B (Phani's Qwen3-4B-Instruct-2507 CoT traces
+# generated on the EXACT same 2,950 zero-leakage verdict rows of adityakm24/cyber-auth-halo-dataset train/sft_v21.jsonl)
+# Base: /vol/models/mistral7b-cyber-auth-v27-champion (already knows OpenFGA + Cedar semantics)
+# Data: /vol/data/cot_rft_qwen3_distill.jsonl (balanced 50/50 shortest verified-correct CoT traces, folded for Mistral)
+
+model_name_or_path: /vol/models/mistral7b-cyber-auth-v27-champion
+
+dataset:
+- /vol/data/cot_rft_qwen3_distill.jsonl
+conversation_field: prompt
+test_size: 0.02
+
+train_on_completions_only: true
+assistant_message_template: "[/INST]"
+
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 4
+num_train_epochs: 3.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 4.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 6
+seed: 54
+bf16: true
+
+max_length: 8192
+packing: true
+
+output_dir: /vol/adapters/sft-v30b-cot-qwen3-rft
+eval_strategy: epoch
+save_strategy: epoch
+save_total_limit: 4
+save_only_model: true
+
+logging_steps: 10
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 4

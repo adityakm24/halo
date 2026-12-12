@@ -1,0 +1,60 @@
+# Stage 1b SFT — Mistral-7B-Instruct-v0.3 LoRA (r=128, alpha=256, lr=3e-5, 3 epochs) on sft_v21.jsonl.
+# Adds 795 engine-verified Cedar evaluation_error rows + 800 disallowed-type openfga-check rows on top of sft_v9.
+
+# --- Model ---
+model_name_or_path: mistralai/Mistral-7B-Instruct-v0.3
+
+# --- Dataset ---
+dataset:
+- /vol/data/sft_v21.jsonl
+conversation_field: prompt
+test_size: 0.01
+
+# --- Tokens & chat template ---
+train_on_completions_only: true
+assistant_message_template: "[/INST]"
+
+# --- LoRA (r=128, alpha=256, all 7 attn+MLP projections) ---
+use_peft: true
+lora_r: 128
+lora_alpha: 256
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training ---
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+num_train_epochs: 3.0
+gradient_accumulation_steps: 4
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 3.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 20
+seed: 42
+
+# --- Sequence Length & Packing ---
+max_length: 8192
+packing: true
+
+# --- Output ---
+output_dir: /vol/adapters/sft-v21-r128-3ep
+eval_strategy: steps
+eval_steps: 60
+save_strategy: epoch
+save_total_limit: 3
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 4

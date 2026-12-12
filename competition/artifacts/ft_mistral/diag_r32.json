@@ -1,0 +1,394 @@
+{
+  "model": "mistralai/Mistral-7B-Instruct-v0.3",
+  "max_prompt_tok": 3847,
+  "runs": {
+    "base": {
+      "lora": null,
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.045,
+        "dense": 0.32375,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 0.985,
+        "truncated": 0.0,
+        "mean_tokens": 165.58
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.714555,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.877039,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.707742
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.695652,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.913043,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.681818
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.715116,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.875969,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.708499
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.755,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.665,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.34
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.795455,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.659091,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.454545
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.772727,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.590909,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.363636
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.704545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.613636,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.272727
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.681818,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.818182,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.090909
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.775,
+        "correct": 31,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 5,
+            "n": 10,
+            "acc": 0.5
+          },
+          "math": {
+            "correct": 6,
+            "n": 10,
+            "acc": 0.6
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "The result of the operation is 18 (rounded down because of the division). However, since the question asks for an intege"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "5"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "50"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "The sum of the first 10 positive integers is 55."
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "'bcde'"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "The time complexity of binary search on a sorted array of n elements is O(log n). This is because with each comparison, "
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "22 (In decimal, the binary number 10110 corresponds to the sum of 2^4 + 2^3 + 2^1 = 16 + 8 + 2 = 22.)"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "The command you're looking for is `git check-branch -b dev` or `git switch -c dev`. Both commands create a new branch na"
+          }
+        ]
+      }
+    },
+    "sft-ep2": {
+      "lora": "/vol/adapters/sft-v9-2ep/checkpoint-220",
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.38,
+        "dense": 0.706667,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.08
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.624843,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.399624,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.614839
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.608696,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.521739,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.590909
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.625323,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.395995,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.615538
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.845,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.595,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.54
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.833333,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.666667,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.5
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.818182,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.590909,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.545455
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.727273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.590909,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.181818
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.886364,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.613636,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.636364
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.825,
+        "correct": 33,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 6,
+            "n": 10,
+            "acc": 0.6
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "15+19=34"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "5"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "12"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "False"
+          }
+        ]
+      }
+    }
+  }
+}

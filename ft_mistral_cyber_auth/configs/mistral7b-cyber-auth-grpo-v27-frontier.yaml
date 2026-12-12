@@ -1,0 +1,68 @@
+# Stage 2 (v27) — Pure On-Policy Frontier GRPO on top of v26mix_20 (/vol/models/mistral7b-cyber-auth-v26-soup)
+# Mix: ~60% OpenFGA (prioritizing 605 fresh unseen-in-SFT hard tasks: wildcard_303, compact_404, disallowed_505),
+#      ~31% hard Cedar anchors (pinning 91.5%+ unseen Cedar), ~9% calibrated Verdict anchors (58% ALLOW).
+# Reward: 0.70*strict + 0.30*dense (G=12 -> top-4 + bottom-4 = 8). KL-anchored (kl_beta=0.04), DAPO + quantile_norm.
+
+# --- Model (merged v26mix_20: 84.27% greedy 6-bench avg, 91.50% unseen Cedar) ---
+model_name_or_path: /vol/models/mistral7b-cyber-auth-v26-soup
+
+# --- Dataset ---
+dataset:
+- /vol/data/offline_grpo_v27_frontier.jsonl
+test_size: 0.04
+
+# --- LoRA (r=64, alpha=128, all 7 attn+MLP projections) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Offline GRPO ---
+kl_beta: 0.04
+advantage_method: quantile_norm
+loss_type: dapo
+policy_gradient_formulation: prob_weighted
+min_log_prob: -3.0
+drop_degenerate_groups: true
+max_prompt_length: 4096
+max_completion_length: 1024
+
+# --- Training (eff_batch=4 groups = 32 completions/step) ---
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 16
+num_train_epochs: 1.5
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 8.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 10
+max_grad_norm: 1.0
+seed: 52
+bf16: true
+
+# --- Output ---
+output_dir: /vol/adapters/grpo-v27-frontier
+eval_strategy: steps
+eval_steps: 50
+save_strategy: steps
+save_steps: 50
+save_total_limit: 8
+save_only_model: true
+generate_eval_examples: false
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2

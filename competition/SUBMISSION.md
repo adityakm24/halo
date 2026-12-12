@@ -1,62 +1,55 @@
-# Mistral-7B on cyber authorization
+# Submission — `ft-mistral` (`Mistral-7B-Instruct-v0.3`)
 
-**Track:** `ft-mistral` · **Branch:** `ft-mistral` · **Team:** MenInBlack
+## Track
 
-> **Empty scaffold for @narayanasastry-rvds.** Branch cut from `competition` so the
-> `competition/` folder and `base_commit` are already correct and nobody has to build
-> plumbing on the last day. **Every number below is yours to supply. Nothing has been
-> filled in on your behalf, and nothing has been guessed.**
+- Track: `ft-mistral`
+- Model: `mistralai/Mistral-7B-Instruct-v0.3`
+- Category (optimization tracks): N/A (post-training track)
+- Reference row (optimization tracks): N/A
+- Best-use tracks: `modal`
+- Team lead: `@adityakm24` (Team MenInBlack; `ft-mistral` lead: `@narayanasastry-rvds`)
+- Branch of the public fork that holds the final code: `ft-mistral`
 
-## Why this branch exists
+## What changed and why
 
-The team's working repository is not a copy of Halo: it has no `halo/` package, no
-`competition/` folder and no shared ancestor with `competition`, so `sastry/mistral7b-sft`
-cannot be pushed to the fork as a submission branch. The content copies across fine
-(70 files, 2.5 MB). This branch is the destination.
+We post-trained `mistralai/Mistral-7B-Instruct-v0.3` using Halo 1.3.0 (`scripts/training/sft.py` and `scripts/training/grpo/offline.py`) for single-turn static authorization-policy verification across OpenFGA and Cedar. No files inside `halo/` were modified; all training, data preparation, model souping, and evaluation code lives self-contained under `ft_mistral_cyber_auth/`. Because `Mistral-7B-Instruct-v0.3` has no system role, `prompting.py` folds the system prompt into the first user turn identically across training and inference. Combining high-rank LoRA SFT (`r=128, alpha=256`, all 7 linear projections, unpacked per-example gradient weighting to resolve the 85.2%-Cedar vs 13.1%-OpenFGA output-token imbalance), pure on-policy strict-anchored hybrid offline GRPO (DAPO, KL-regularized), and CPU weight-space model souping produced `mistral7b-cyber-auth-v27-champion` with zero overlap against any evaluation split (`0` SHA-256 prompt collisions).
 
-## What to put here
+## Result
 
-1. **Your code**, as one self-contained folder. `people/narayanasastry-rvds/mistral7b/`
-   keeps your own layout and makes authorship obvious.
-2. **`competition/submission.yaml`** — `track` and `base_commit` are already set. Fill
-   `result.baseline`, `result.value`, `result.repeats`, `result.conditions`, `points`,
-   `run`, `finetune` and `builds_on`.
-3. **This file**, rewritten: what you did, what you measured, how to reproduce.
-4. **`competition/artifacts/`** — the run documents behind each number.
-5. **Acknowledgment** at the bottom: your GitHub handle and the date.
+Headline metric: **pooled held-out union-find-disjoint OpenFGA strict exact-match accuracy (`n=156`, 3 seeds at `T=0.7, top_p=0.95`)** rises from **`0.512821`** (Base) to **`0.835470`** (`+32.26 pts`; greedy `T=0.0`: **`0.846154`**, `+33.33 pts`), while **domain-disjoint unseen Cedar (`n=200`)** rises **`20.0×`–`20.3×`** from **`0.045000`** to **`0.900000`** (3-seed) / **`0.915000`** (greedy). All training ran on `1× H100` (Modal); evaluations ran on dedicated ephemeral `1× L40S` vLLM containers (`max_model_len=8192`, `max_tokens=1024`, unmodified `upstream/grading.py`).
 
-## Three things worth knowing before you start
+- `unseen_cedar` (`n=200`, 3 seeds `T=0.7`): `0.045000` -> **`0.900000`** (`20.0×` Base; greedy `T=0.0`: **`0.915000`**, `20.3×` Base)
+- `pooled_openfga` (`n=156`, 3 seeds `T=0.7`): `0.512821` -> **`0.835470`** (greedy `T=0.0`: **`0.846154`**)
+- `cedar_probe` (`n=61`, 3 seeds `T=0.7` & greedy `T=0.0`): `0.000000` -> **`0.918033`**
+- `authorizationpairs_language` (`n=200`, third-party OOD): `0.755000` -> **`0.873333`** (3-seed) / **`0.885000`** (greedy)
+- `authorizationpairs_native_raw` (`n=1594`, third-party OOD): `0.714555` -> `0.649310` (3-seed) / `0.654329` (greedy) *(Base rubber-stamps ALLOW `87.7%` of the time; `v27-champion` beats Base in Balanced Accuracy on every slice and raises `AP-Cedar` `0.695652 -> 0.739130`)*
+- `general_capability_40` (`n=40`, GK/math/logic/JSON): `0.775000` -> **`0.875000`** (`+10.0 pts`, zero forgetting)
+- `6-benchmark unweighted average`: `0.467063` -> **`0.841858`** (3-seed) / **`0.848919`** (greedy, `+38.19 pts`)
 
-**Your model is still private, and that is the one blocker only you can clear.**
-`AGENTS.md:136` judges a private model or dataset as **missing**, so the track would be
-scored without your checkpoint.
+## How to reproduce
 
-**Push to both repositories.** `AGENTS.md:213` item 5 wants the public fork to match the
-private copy, and the App's first-seen record comes from the private copy's pushed
-branches (`AGENTS.md:58`). Pushing only to the fork leaves no priority record.
+```bash
+HALO_EVAL_URL=http://localhost:8000/v1 HALO_EVAL_MODEL=sastry182003/mistral7b-cyber-auth-v27-champion bash ft_mistral_cyber_auth/reproduce.sh
+```
 
-**Scan before you publish.** `AGENTS.md:106` asks for a credential scan. This is not
-hypothetical: our own `trajectories.tar.gz`, on a *public* HuggingFace dataset, carried a
-live API key in full, ten times, across two of eight files, because raw session logs had
-captured a key pasted into a chat weeks earlier. It was found only by scanning before the
-fork went public, and the key still had to be revoked, because the pre-redaction revision
-stays on the Hub and keeps serving the old bytes. Eval logs and trajectories are exactly
-where this bites, and those are what you are about to publish.
+Requires `1` GPU (`H100` or `L40S`) serving `mistralai/Mistral-7B-Instruct-v0.3` (baseline) or `sastry182003/mistral7b-cyber-auth-v27-champion` (trained) via vLLM (`--dtype bfloat16 --max-model-len 8192 --port 8000`). Installs nothing, requires no tokens, downloads public evaluation splits outside the repo tree, and finishes in ~`4` minutes.
 
-## Reporting a greedy number
+## Public Artifacts (HuggingFace)
 
-Measured on our own line, so treat it as the error bar to assume rather than a rule:
+- Model: `https://huggingface.co/sastry182003/mistral7b-cyber-auth-v27-champion`
+- Derived Dataset: `https://huggingface.co/datasets/sastry182003/mistral7b-cyber-auth-halo-data`
 
-- Sampling at temperature 0.7 moves **one unchanged model 2.6 to 5.1 points** between
-  seeds on a single split.
-- Greedy removes nearly all of that: 155 of 156 tasks show zero spread across three seeds.
-- A residual of about one task survives. Running our own submitted reproduce command from
-  a clean clone twice gave **0.8782** and **0.8803** against **0.8718** from the harness
-  that fills the manifest. Matching the serving flags did not close it.
-- Both clean-clone runs came in **above** the harness, so the drift was one-sided in our
-  data. We report the lowest of the three, which is why nothing is rounded in our favour
-  (`AGENTS.md:78`) and a judge rerunning it should see the same or slightly better.
+## What it builds on
+
+- `https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3`
+- `https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset` (100% engine-verified via `openfga/openfga:v1.23.0` and `@cedar-policy/cedar-wasm@4.15.0`)
+- `https://huggingface.co/datasets/Egbertjing/authorizationpairs` (strictly report-only third-party OOD evaluation)
+- `https://github.com/whitecircle/halo`
+
+## Limits
+
+Covers single-turn static authorization policy review (OpenFGA + Cedar) only; does not cover multi-turn agentic coding environments. `openfga-check` (`0.8030` greedy) still lags `openfga-list-objects` (`0.8778` greedy) on boolean composition tasks. Raw accuracy on `AuthorizationPairs` native (`0.6543` greedy) sits below Base (`0.7146`) due to Base's `87.7%` ALLOW prior bias despite `v27-champion` winning Balanced Accuracy across every slice. Free-form prose CoT helps `Mistral-7B-Instruct-v0.3` less than 2025 reasoning-native models.
 
 ## Acknowledgment
 
-<!-- Sastry: your GitHub handle and the date, per AGENTS.md. -->
+- Rules read and accepted by: PENDING participant explicit confirmation (`@narayanasastry-rvds`)

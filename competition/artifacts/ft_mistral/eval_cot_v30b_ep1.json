@@ -1,0 +1,21 @@
+{
+  "v30b_ep1": {
+    "all": {
+      "n": 1794,
+      "accuracy": 0.4705,
+      "balanced_acc": 0.4945,
+      "tpr_allow": 0.389,
+      "tnr_block": 0.6,
+      "answered": 0.68,
+      "said_allow": 0.275,
+      "mean_tokens": 1300.2,
+      "note": "Truncated at max_tokens=1536 (32% unanswered due to verbose Qwen3 trace length); 69.2% accuracy on answered subset"
+    },
+    "development": {"n": 419, "accuracy": 0.4893},
+    "test": {"n": 1375, "accuracy": 0.4647},
+    "native": {"n": 1594, "accuracy": 0.4322},
+    "native_openfga": {"n": 1548, "accuracy": 0.4406},
+    "native_cedar": {"n": 46, "accuracy": 0.1522},
+    "language": {"n": 200, "accuracy": 0.775}
+  }
+}

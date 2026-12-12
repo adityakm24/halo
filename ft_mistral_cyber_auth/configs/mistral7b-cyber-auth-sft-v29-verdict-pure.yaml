@@ -1,0 +1,66 @@
+# Stage 3 (v29) — Pure Verdict-Only Calibration LoRA on top of v27-champion (packing=false, r=64, alpha=128, lr=1.5e-5, 2.0 ep)
+# Dataset: /vol/data/sft_v29_verdict_pure.jsonl (2,950 pure 1-token verdict rows from train/sft_v21.jsonl:
+#   1,600 openfga-verdict + 800 openfga-verdict-conditioned + 550 cedar-verdict; 57.5% ALLOW; 0 eval/AP collisions).
+# Zero 75-token Cedar JSON rows in batch -> 100% of gradient eliminates the -5.125-nat BLOCK bias & sharpens OpenFGA verdict AUC!
+# Designed to be LoRA-souped (alpha=0.15..0.60) onto /vol/models/mistral7b-cyber-auth-v27-champion.
+
+# --- Model ---
+model_name_or_path: /vol/models/mistral7b-cyber-auth-v27-champion
+
+# --- Dataset ---
+dataset:
+- /vol/data/sft_v29_verdict_pure.jsonl
+conversation_field: prompt
+test_size: 0.02
+
+# --- Tokens & chat template ---
+train_on_completions_only: true
+assistant_message_template: "[/INST]"
+
+# --- LoRA (r=64, alpha=128, all 7 attn+MLP projections) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training (eff_batch=16, 2,891 train rows -> ~181 steps/ep, 2.0 ep = ~362 steps, ~4-5 min H100!) ---
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+num_train_epochs: 2.0
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.5e-05
+lr_scheduler_type: cosine
+warmup_steps: 20
+seed: 49
+bf16: true
+
+# --- Sequence Length & Packing ---
+max_length: 8192
+packing: false
+
+# --- Output (saves at 0.5, 1.0, 1.5, 2.0 ep) ---
+output_dir: /vol/adapters/sft-v29-verdict-pure
+eval_strategy: steps
+eval_steps: 90
+save_strategy: steps
+save_steps: 90
+save_total_limit: 5
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 10
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 4

@@ -1,0 +1,2471 @@
+{
+  "model": "/vol/models/mistral7b-cyber-auth-v27-champion",
+  "max_prompt_tok": 3847,
+  "temperature": 0.0,
+  "top_p": 0.95,
+  "seeds": [
+    0
+  ],
+  "runs": {
+    "s180_15": {
+      "lora": "/vol/adapters/soups/v29_s180_15",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.852564,
+          "dense": 0.878053,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.26,
+          "allow_rate": 0.660256,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.858974,
+          "dense": 0.888584,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.662921,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.846154,
+          "dense": 0.867521,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.77,
+          "allow_rate": 0.656716,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.818182,
+          "dense": 0.878427,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.660256,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.877778,
+          "dense": 0.877778,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.91,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.901639,
+          "dense": 0.97541,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.46,
+          "allow_rate": 0.364754,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.915,
+        "dense": 0.963333,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.81
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.654956,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.428482,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.645806
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.73913,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.608696,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.727273
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.652455,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.423127,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.643426
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.88,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.56,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.66
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.818182,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.545455
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.772727,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.590909,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.363636
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.977273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.909091
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "13+19=32"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    },
+    "s180_30": {
+      "lora": "/vol/adapters/soups/v29_s180_30",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.846154,
+          "dense": 0.876832,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.26,
+          "allow_rate": 0.673077,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.858974,
+          "dense": 0.890415,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.674157,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.833333,
+          "dense": 0.863248,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.77,
+          "allow_rate": 0.671642,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.80303,
+          "dense": 0.875541,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.673077,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.877778,
+          "dense": 0.877778,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.91,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.901639,
+          "dense": 0.97541,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.46,
+          "allow_rate": 0.364754,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.915,
+        "dense": 0.962917,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.81
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.664994,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.444793,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.656129
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.717391,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.586957,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.704545
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.663437,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.440568,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.654714
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.565,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.66
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.818182,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.545455
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.75,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.613636,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.363636
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.977273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.909091
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "15"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    },
+    "s180_50": {
+      "lora": "/vol/adapters/soups/v29_s180_50",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.846154,
+          "dense": 0.876832,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.23,
+          "allow_rate": 0.673077,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.858974,
+          "dense": 0.890415,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.674157,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.833333,
+          "dense": 0.863248,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.72,
+          "allow_rate": 0.671642,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.80303,
+          "dense": 0.875541,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.673077,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.877778,
+          "dense": 0.877778,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.87,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.885246,
+          "dense": 0.971311,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.49,
+          "allow_rate": 0.368852,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.895,
+        "dense": 0.957083,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.84
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.675031,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.469887,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.666452
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.76087,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.630435,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.75
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.672481,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.465116,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.664011
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.565,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.66
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.818182,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.545455
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.75,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.613636,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.363636
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.977273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.909091
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "15"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    },
+    "s180_75": {
+      "lora": "/vol/adapters/soups/v29_s180_75",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.852564,
+          "dense": 0.877747,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.23,
+          "allow_rate": 0.679487,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.871795,
+          "dense": 0.892247,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.685393,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.833333,
+          "dense": 0.863248,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.72,
+          "allow_rate": 0.671642,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.818182,
+          "dense": 0.877706,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.679487,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.877778,
+          "dense": 0.877778,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.87,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.836066,
+          "dense": 0.959016,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.64,
+          "allow_rate": 0.368852,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.865,
+        "dense": 0.94625,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.93
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.688206,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.51192,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.680645
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.76087,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.630435,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.75
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.686047,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.508398,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.678619
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.575,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.64
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.840909,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.568182,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.636364
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.75,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.613636,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.272727
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "15"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    },
+    "s180_raw": {
+      "lora": "/vol/adapters/sft-v29-verdict-pure/checkpoint-180",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.839744,
+          "dense": 0.868132,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.21,
+          "allow_rate": 0.685897,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.858974,
+          "dense": 0.885836,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.696629,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.820513,
+          "dense": 0.850427,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.67,
+          "allow_rate": 0.671642,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.80303,
+          "dense": 0.87013,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.685897,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.866667,
+          "dense": 0.866667,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.82,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.770492,
+          "dense": 0.942623,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.8,
+          "allow_rate": 0.377049,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.84,
+        "dense": 0.939167,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 89.02
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.693225,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.53325,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.685806
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.73913,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.652174,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.727273
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.69186,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.529716,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.684595
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.86,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.59,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.62
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.818182,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.590909,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.636364
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.727273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.636364,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.272727
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.931818,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.568182,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.727273
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "15"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    },
+    "s360_15": {
+      "lora": "/vol/adapters/soups/v29_s360_15",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.852564,
+          "dense": 0.878053,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.26,
+          "allow_rate": 0.660256,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.858974,
+          "dense": 0.888584,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.662921,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.846154,
+          "dense": 0.867521,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.77,
+          "allow_rate": 0.656716,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.818182,
+          "dense": 0.878427,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.660256,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.877778,
+          "dense": 0.877778,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.91,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.901639,
+          "dense": 0.97541,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.46,
+          "allow_rate": 0.364754,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.915,
+        "dense": 0.963333,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.81
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.654329,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.4266,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.645161
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.73913,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.608696,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.727273
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.651809,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.421189,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.642762
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.88,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.56,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.66
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.818182,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.545455
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.772727,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.590909,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.363636
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.977273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.909091
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "13+19=32"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    },
+    "s360_30": {
+      "lora": "/vol/adapters/soups/v29_s360_30",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.852564,
+          "dense": 0.878053,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.26,
+          "allow_rate": 0.660256,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.858974,
+          "dense": 0.888584,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.662921,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.846154,
+          "dense": 0.867521,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.77,
+          "allow_rate": 0.656716,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.818182,
+          "dense": 0.878427,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.660256,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.877778,
+          "dense": 0.877778,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.91,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.901639,
+          "dense": 0.97541,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.46,
+          "allow_rate": 0.364754,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.915,
+        "dense": 0.962917,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.81
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.658093,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.430364,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.649032
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.717391,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.586957,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.704545
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.656331,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.425711,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.64741
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.565,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.66
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.818182,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.545455
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.75,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.613636,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.363636
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.977273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.909091
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "13+19=32"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    },
+    "s360_50": {
+      "lora": "/vol/adapters/soups/v29_s360_50",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.846154,
+          "dense": 0.876832,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.23,
+          "allow_rate": 0.673077,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.858974,
+          "dense": 0.890415,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.674157,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.833333,
+          "dense": 0.863248,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.72,
+          "allow_rate": 0.671642,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.80303,
+          "dense": 0.875541,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.673077,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.877778,
+          "dense": 0.877778,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.87,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.901639,
+          "dense": 0.97541,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.46,
+          "allow_rate": 0.364754,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.905,
+        "dense": 0.959583,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.81
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.657465,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.434755,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.648387
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.73913,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.608696,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.727273
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.655039,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.429587,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.646082
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.565,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.66
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.818182,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.545455
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.75,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.613636,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.363636
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.977273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.909091
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "15"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    },
+    "s360_75": {
+      "lora": "/vol/adapters/soups/v29_s360_75",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.839744,
+          "dense": 0.873092,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.23,
+          "allow_rate": 0.673077,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.846154,
+          "dense": 0.882937,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.674157,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.833333,
+          "dense": 0.863248,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.72,
+          "allow_rate": 0.671642,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.787879,
+          "dense": 0.866703,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.673077,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.877778,
+          "dense": 0.877778,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.87,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.868852,
+          "dense": 0.967213,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.54,
+          "allow_rate": 0.368852,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.885,
+        "dense": 0.954583,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.86
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.667503,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.447302,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.65871
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.73913,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.608696,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.727273
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.665375,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.442506,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.656707
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.87,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.56,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.64
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.875,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.625,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.666667
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.818182,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.545455
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.727273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.590909,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.272727
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.977273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.909091
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "15"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    },
+    "s360_raw": {
+      "lora": "/vol/adapters/sft-v29-verdict-pure/checkpoint-360",
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.820513,
+          "dense": 0.855846,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.23,
+          "allow_rate": 0.692308,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.846154,
+          "dense": 0.878358,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.696629,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.794872,
+          "dense": 0.833333,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.72,
+          "allow_rate": 0.686567,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.772727,
+          "dense": 0.856241,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.692308,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.855556,
+          "dense": 0.855556,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.87,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.852459,
+          "dense": 0.963115,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.59,
+          "allow_rate": 0.368852,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.87,
+        "dense": 0.945,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.88
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.663739,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.458595,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.655484
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.73913,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.608696,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.727273
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.661499,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.454134,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.653386
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.87,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.57,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.64
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.833333,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.666667,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.5
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.840909,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.568182,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.636364
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.727273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.590909,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.272727
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.977273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.909091
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.85,
+        "correct": 34,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "15"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          }
+        ]
+      }
+    }
+  }
+}

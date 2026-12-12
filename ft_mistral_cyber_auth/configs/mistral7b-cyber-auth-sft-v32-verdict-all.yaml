@@ -1,0 +1,55 @@
+# Experiment 3A (v32) — Expanded Engine-Verified Verdict SFT (ALL OpenFGA + Cedar binary decisions in sft_v21.jsonl)
+# Base: /vol/models/mistral7b-cyber-auth-v27-champion (locked 91.5% Unseen Cedar / 84.9% 6-bench champion)
+# Data: /vol/data/sft_v32_verdict_all.jsonl (~7,000+ engine-verified ALLOW/BLOCK rows: 2.5x v29's 2,950,
+#       adding wildcard/compact/disallowed OpenFGA-check + Cedar authorization error rows; 0 AP leakage!)
+
+model_name_or_path: /vol/models/mistral7b-cyber-auth-v27-champion
+
+dataset:
+- /vol/data/sft_v32_verdict_all.jsonl
+conversation_field: prompt
+test_size: 0.02
+
+train_on_completions_only: true
+assistant_message_template: "[/INST]"
+
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+gradient_accumulation_steps: 4
+num_train_epochs: 1.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.5e-05
+lr_scheduler_type: cosine
+warmup_steps: 20
+seed: 55
+bf16: true
+
+max_length: 8192
+packing: false
+
+output_dir: /vol/adapters/sft-v32-verdict-all
+eval_strategy: steps
+eval_steps: 150
+save_strategy: steps
+save_steps: 150
+save_total_limit: 5
+save_only_model: true
+
+logging_steps: 20
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 4

@@ -1,0 +1,262 @@
+{
+  "model": "/vol/models/mistral7b-cyber-auth-v21-final",
+  "max_prompt_tok": 3847,
+  "temperature": 0.0,
+  "top_p": 0.95,
+  "seeds": [
+    0
+  ],
+  "runs": {
+    "final_greedy": {
+      "lora": null,
+      "shipped": {
+        "pooled_openfga": {
+          "n": 156,
+          "strict": 0.839744,
+          "dense": 0.874313,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.26,
+          "allow_rate": 0.660256,
+          "expected_allow": 0.628205
+        },
+        "eval": {
+          "n": 78,
+          "strict": 0.846154,
+          "dense": 0.885379,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.74,
+          "allow_rate": 0.651685,
+          "expected_allow": 0.685393
+        },
+        "heldout": {
+          "n": 78,
+          "strict": 0.833333,
+          "dense": 0.863248,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.77,
+          "allow_rate": 0.671642,
+          "expected_allow": 0.552239
+        },
+        "openfga_check": {
+          "n": 66,
+          "strict": 0.787879,
+          "dense": 0.869589,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 10.73,
+          "allow_rate": 0.660256,
+          "expected_allow": 0.628205
+        },
+        "openfga_list_objects": {
+          "n": 90,
+          "strict": 0.877778,
+          "dense": 0.877778,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 9.91,
+          "allow_rate": null,
+          "expected_allow": null
+        },
+        "cedar_probe": {
+          "n": 61,
+          "strict": 0.918033,
+          "dense": 0.979508,
+          "valid_json": 1.0,
+          "truncated": 0.0,
+          "mean_tokens": 100.44,
+          "allow_rate": 0.356557,
+          "expected_allow": 0.356557
+        }
+      },
+      "synthetic_cedar_matched": {
+        "n": 200,
+        "strict": 0.91,
+        "dense": 0.961667,
+        "floor_strict": 0.06,
+        "floor_dense": 0.4275,
+        "valid_json": 1.0,
+        "truncated": 0.0,
+        "mean_tokens": 88.83
+      },
+      "authorization_pairs_native": {
+        "all": {
+          "n": 1594,
+          "accuracy": 0.647428,
+          "majority_floor": 0.62798,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.442284,
+          "expected_allow": 0.62798,
+          "mean_tokens": 3.0,
+          "groups": 1550,
+          "groups_all_correct": 0.638065
+        },
+        "cedar": {
+          "n": 46,
+          "accuracy": 0.673913,
+          "majority_floor": 0.652174,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.586957,
+          "expected_allow": 0.652174,
+          "mean_tokens": 3.0,
+          "groups": 44,
+          "groups_all_correct": 0.659091
+        },
+        "openfga": {
+          "n": 1548,
+          "accuracy": 0.646641,
+          "majority_floor": 0.627261,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.437984,
+          "expected_allow": 0.627261,
+          "mean_tokens": 3.0,
+          "groups": 1506,
+          "groups_all_correct": 0.63745
+        }
+      },
+      "authorization_pairs_language": {
+        "all": {
+          "n": 200,
+          "accuracy": 0.885,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 50,
+          "groups_all_correct": 0.64
+        },
+        "clinical_data": {
+          "n": 24,
+          "accuracy": 0.833333,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.666667,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 6,
+          "groups_all_correct": 0.5
+        },
+        "documents_customer_ops": {
+          "n": 44,
+          "accuracy": 0.840909,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.545455
+        },
+        "education_research": {
+          "n": 44,
+          "accuracy": 0.954545,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.545455,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.818182
+        },
+        "payments_procurement": {
+          "n": 44,
+          "accuracy": 0.795455,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.363636
+        },
+        "software_ops": {
+          "n": 44,
+          "accuracy": 0.977273,
+          "majority_floor": 0.5,
+          "majority_label": "ALLOW",
+          "answered": 1.0,
+          "said_allow": 0.522727,
+          "expected_allow": 0.5,
+          "mean_tokens": 3.0,
+          "groups": 11,
+          "groups_all_correct": 0.909091
+        }
+      },
+      "general_capability_40": {
+        "overall": 0.825,
+        "correct": 33,
+        "n": 40,
+        "by_cat": {
+          "gk": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          },
+          "logic": {
+            "correct": 6,
+            "n": 10,
+            "acc": 0.6
+          },
+          "math": {
+            "correct": 7,
+            "n": 10,
+            "acc": 0.7
+          },
+          "tool": {
+            "correct": 10,
+            "n": 10,
+            "acc": 1.0
+          }
+        },
+        "failures": [
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "381"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "13+19=32"
+          },
+          {
+            "cat": "math",
+            "ok": false,
+            "got": "42"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "4"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "abc"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "O(log(n))"
+          },
+          {
+            "cat": "logic",
+            "ok": false,
+            "got": "False"
+          }
+        ]
+      }
+    }
+  }
+}

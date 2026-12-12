@@ -1,0 +1,116 @@
+{
+  "base": {
+    "in-domain (eval+heldout, OpenFGA)": {
+      "n": 156,
+      "strict": 0.5128205128205128,
+      "dense": 0.5820360195360196,
+      "valid_json": 1.0,
+      "truncated": 0.0,
+      "mean_output_tokens": 10.801282051282051,
+      "allow_rate": 0.6987179487179487,
+      "allow_rate_expected": 0.6282051282051282,
+      "floor_strict": 0.3141025641025641,
+      "floor_dense": 0.40750915750915756
+    },
+    "cedar_probe": {
+      "n": 61,
+      "strict": 0.0,
+      "dense": 0.38524590163934425,
+      "valid_json": 0.9508196721311475,
+      "truncated": 0.0,
+      "mean_output_tokens": 195.80327868852459,
+      "allow_rate": 0.2950191570881226,
+      "allow_rate_expected": 0.35655737704918034,
+      "floor_strict": 0.0,
+      "floor_dense": 0.35655737704918034
+    },
+    "train (fit check)": {
+      "n": 783,
+      "strict": 0.12388250319284802,
+      "dense": 0.40428905917411656,
+      "valid_json": 0.9565772669220945,
+      "truncated": 0.0,
+      "mean_output_tokens": 140.5874840357599,
+      "allow_rate": 0.3145447378793851,
+      "allow_rate_expected": 0.3465674110835401,
+      "floor_strict": 0.10983397190293742,
+      "floor_dense": 0.4074286930608769
+    }
+  },
+  "sft-ep1": {
+    "in-domain (eval+heldout, OpenFGA)": {
+      "n": 156,
+      "strict": 0.6923076923076923,
+      "dense": 0.7650335775335776,
+      "valid_json": 1.0,
+      "truncated": 0.0,
+      "mean_output_tokens": 10.487179487179487,
+      "allow_rate": 0.6474358974358975,
+      "allow_rate_expected": 0.6282051282051282,
+      "floor_strict": 0.3141025641025641,
+      "floor_dense": 0.40750915750915756
+    },
+    "cedar_probe": {
+      "n": 61,
+      "strict": 0.7049180327868853,
+      "dense": 0.889344262295082,
+      "valid_json": 1.0,
+      "truncated": 0.0,
+      "mean_output_tokens": 99.62295081967213,
+      "allow_rate": 0.3401639344262295,
+      "allow_rate_expected": 0.35655737704918034,
+      "floor_strict": 0.0,
+      "floor_dense": 0.35655737704918034
+    },
+    "train (fit check)": {
+      "n": 783,
+      "strict": 0.7445721583652618,
+      "dense": 0.880683269476373,
+      "valid_json": 1.0,
+      "truncated": 0.0,
+      "mean_output_tokens": 73.00638569604087,
+      "allow_rate": 0.35938792390405294,
+      "allow_rate_expected": 0.3465674110835401,
+      "floor_strict": 0.10983397190293742,
+      "floor_dense": 0.4074286930608769
+    }
+  },
+  "sft-ep2": {
+    "in-domain (eval+heldout, OpenFGA)": {
+      "n": 156,
+      "strict": 0.7756410256410257,
+      "dense": 0.8206654456654456,
+      "valid_json": 1.0,
+      "truncated": 0.0,
+      "mean_output_tokens": 10.282051282051283,
+      "allow_rate": 0.6153846153846154,
+      "allow_rate_expected": 0.6282051282051282,
+      "floor_strict": 0.3141025641025641,
+      "floor_dense": 0.40750915750915756
+    },
+    "cedar_probe": {
+      "n": 61,
+      "strict": 0.7868852459016393,
+      "dense": 0.9385245901639344,
+      "valid_json": 1.0,
+      "truncated": 0.0,
+      "mean_output_tokens": 100.18032786885246,
+      "allow_rate": 0.3483606557377049,
+      "allow_rate_expected": 0.35655737704918034,
+      "floor_strict": 0.0,
+      "floor_dense": 0.35655737704918034
+    },
+    "train (fit check)": {
+      "n": 783,
+      "strict": 0.9144316730523627,
+      "dense": 0.9531289910600255,
+      "valid_json": 1.0,
+      "truncated": 0.0,
+      "mean_output_tokens": 73.08045977011494,
+      "allow_rate": 0.348221670802316,
+      "allow_rate_expected": 0.3465674110835401,
+      "floor_strict": 0.10983397190293742,
+      "floor_dense": 0.4074286930608769
+    }
+  }
+}

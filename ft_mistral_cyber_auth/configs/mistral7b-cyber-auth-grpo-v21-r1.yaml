@@ -1,0 +1,68 @@
+# Stage 2a — Round 1 Strict-Anchored Hybrid Offline GRPO on Mistral-7B sft-v21-r128
+# On-policy G=12 -> keep top-4 + bottom-4 = 8 rollouts scored with 0.65*strict + 0.35*dense.
+# Per-group z_norm advantage, DAPO loss, KL-anchored (kl_beta=0.04) via PEFT adapter toggling.
+
+# --- Model (merged sft-v21-r128) ---
+model_name_or_path: /vol/models/sft-v21-r128-merged
+
+# --- Dataset ---
+dataset:
+- /vol/data/offline_grpo_v21_r1.jsonl
+test_size: 0.05
+
+# --- LoRA (r=64, alpha=128, all 7 attn+MLP projections) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Offline GRPO ---
+kl_beta: 0.04
+advantage_method: z_norm
+loss_type: dapo
+policy_gradient_formulation: prob_weighted
+initial_min_log_prob: -0.5
+min_log_prob: -3.0
+drop_degenerate_groups: true
+max_prompt_length: 4096
+max_completion_length: 1024
+
+# --- Training ---
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 16
+num_train_epochs: 1.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 10
+max_grad_norm: 1.0
+seed: 42
+bf16: true
+
+# --- Output ---
+output_dir: /vol/adapters/grpo-v21-r1
+eval_strategy: steps
+eval_steps: 50
+save_strategy: steps
+save_steps: 50
+save_total_limit: 6
+save_only_model: true
+generate_eval_examples: false
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2

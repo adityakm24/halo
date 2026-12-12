@@ -1,0 +1,66 @@
+# Stage 3 (v28) — Round 2 Pure On-Policy Frontier GRPO on top of v27-champion (v27-s309_25: 84.89% 6-bench avg)
+# Tighter KL anchor (kl_beta=0.06), fresh seed=77, balanced OpenFGA + hard Cedar + calibrated Verdict frontier groups.
+
+# --- Model (merged v27-s309_25: 84.62% FGA, 91.80% probe, 91.50% UC, 65.43% AP-n, 88.50% AP-l, 87.5% G40, 84.89% 6Avg) ---
+model_name_or_path: /vol/models/mistral7b-cyber-auth-v27-champion
+
+# --- Dataset ---
+dataset:
+- /vol/data/offline_grpo_v28_r2.jsonl
+test_size: 0.04
+
+# --- LoRA (r=64, alpha=128, all 7 attn+MLP projections) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Offline GRPO ---
+kl_beta: 0.06
+advantage_method: quantile_norm
+loss_type: dapo
+policy_gradient_formulation: prob_weighted
+min_log_prob: -3.0
+drop_degenerate_groups: true
+max_prompt_length: 4096
+max_completion_length: 1024
+
+# --- Training (1.0 ep, eff_batch=4 groups = 32 completions/step, gentle lr=6e-6) ---
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 16
+num_train_epochs: 1.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 6.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 8
+max_grad_norm: 1.0
+seed: 77
+bf16: true
+
+# --- Output ---
+output_dir: /vol/adapters/grpo-v28-r2
+eval_strategy: steps
+eval_steps: 45
+save_strategy: steps
+save_steps: 45
+save_total_limit: 8
+save_only_model: true
+generate_eval_examples: false
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2

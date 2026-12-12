@@ -1,0 +1,62 @@
+# Stage 3 — Token-Balanced Continuation SFT Polish on merged Mistral-7B sft-v21-r128
+# Fixes the 85%-Cedar output-token gradient imbalance in sft_v21 (where OpenFGA got 13% & Verdicts got 1.7%).
+# Starts from /vol/models/sft-v21-r128-merged with LoRA r=64, alpha=128, lr=2e-5, 2 epochs, saving every ~0.5 ep.
+
+# --- Model (merged sft-v21-r128) ---
+model_name_or_path: /vol/models/sft-v21-r128-merged
+
+# --- Dataset ---
+dataset:
+- /vol/data/sft_v21_polish.jsonl
+conversation_field: messages
+test_size: 0.01
+
+# --- Tokens & chat template ---
+train_on_completions_only: true
+assistant_message_template: "[/INST]"
+
+# --- LoRA (r=64, alpha=128, all 7 attn+MLP projections) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training ---
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+num_train_epochs: 2.0
+gradient_accumulation_steps: 4
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 2.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 10
+seed: 45
+
+# --- Sequence Length & Packing ---
+max_length: 8192
+packing: true
+
+# --- Output ---
+output_dir: /vol/adapters/sft-v21-polish
+eval_strategy: steps
+eval_steps: 50
+save_strategy: steps
+save_steps: 50
+save_total_limit: 6
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 4

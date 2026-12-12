@@ -1,0 +1,67 @@
+# Stage 2 Offline GRPO — Mistral-7B-Instruct-v0.3 (merged r128-ep3 SFT -> KL-anchored LoRA r=64 GRPO)
+# On-policy G=8 rollouts from sft-r128-ep3-merged scored with dense per-request authorization rewards.
+# PEFT automatically uses the unadapted merged SFT weights as the frozen KL reference (kl_beta=0.04).
+
+# --- Model (merged r128-ep3 SFT) ---
+model_name_or_path: /vol/models/sft-r128-ep3-merged
+
+# --- Dataset ---
+dataset:
+- /vol/data/offline_grpo_mistral_r128.jsonl
+test_size: 0.05
+
+# --- LoRA (r=64, alpha=128) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Offline GRPO ---
+kl_beta: 0.04
+advantage_method: quantile_norm
+loss_type: dapo
+policy_gradient_formulation: prob_weighted
+min_log_prob: -3.0
+drop_degenerate_groups: true
+max_prompt_length: 4096
+max_completion_length: 1024
+
+# --- Training ---
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 16
+num_train_epochs: 2.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.5e-05
+lr_scheduler_type: cosine
+warmup_steps: 10
+max_grad_norm: 1.0
+seed: 42
+bf16: true
+
+# --- Output ---
+output_dir: /vol/adapters/grpo-v10-r128-ep3
+eval_strategy: steps
+eval_steps: 50
+save_strategy: steps
+save_steps: 50
+save_total_limit: 4
+save_only_model: true
+generate_eval_examples: false
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2

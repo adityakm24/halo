@@ -1,0 +1,66 @@
+# Stage 2b — OpenFGA-Dominant (~75% OpenFGA / ~25% Cedar) Strict-Anchored Hybrid GRPO on Mistral-7B
+# Fixes the Cedar/disallowed-type skew from r1: quantile_norm + tight kl_beta=0.05 + no -0.5 logp clamp.
+
+# --- Model (merged sft-v21-r128) ---
+model_name_or_path: /vol/models/sft-v21-r128-merged
+
+# --- Dataset ---
+dataset:
+- /vol/data/offline_grpo_v21_fga.jsonl
+test_size: 0.05
+
+# --- LoRA (r=64, alpha=128, all 7 attn+MLP projections) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Offline GRPO ---
+kl_beta: 0.05
+advantage_method: quantile_norm
+loss_type: dapo
+policy_gradient_formulation: prob_weighted
+min_log_prob: -3.0
+drop_degenerate_groups: true
+max_prompt_length: 4096
+max_completion_length: 1024
+
+# --- Training ---
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 16
+num_train_epochs: 1.2
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.2e-05
+lr_scheduler_type: cosine
+warmup_steps: 8
+max_grad_norm: 1.0
+seed: 44
+bf16: true
+
+# --- Output ---
+output_dir: /vol/adapters/grpo-v21-fga
+eval_strategy: steps
+eval_steps: 40
+save_strategy: steps
+save_steps: 40
+save_total_limit: 6
+save_only_model: true
+generate_eval_examples: false
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2

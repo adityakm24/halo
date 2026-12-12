@@ -1,0 +1,54 @@
+# Experiment 3C (v32) — Concise Faithful Step-by-Step CoT RFT-SFT on Mistral-7B
+# Fixes BOTH Exp 2A (noisy 59.7% self-RFT traces) AND Exp 2B (1,300-tok truncation):
+#   - ~2,200+ balanced 50/50 concise (4-6 bullet, ~180 tok) faithful CoT traces on zero-leakage sft_v21.jsonl
+#   - Trained on top of /vol/models/mistral7b-v29-s180-merged (72.02% raw / 71.88% Bal / 0.7985 AUC!)
+#   - packing: true, r=64, lr=3e-5, 2.0 ep (~3 min H100, ~$0.20!)
+
+model_name_or_path: /vol/models/mistral7b-v29-s180-merged
+
+dataset:
+- /vol/data/cot_rft_qwen3_concise.jsonl
+conversation_field: prompt
+test_size: 0.02
+
+train_on_completions_only: true
+assistant_message_template: "[/INST]"
+
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 8
+num_train_epochs: 2.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 3.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 8
+seed: 57
+bf16: true
+
+max_length: 8192
+packing: true
+
+output_dir: /vol/adapters/sft-v32-cot-concise
+eval_strategy: epoch
+save_strategy: epoch
+save_total_limit: 4
+save_only_model: true
+
+logging_steps: 10
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 4

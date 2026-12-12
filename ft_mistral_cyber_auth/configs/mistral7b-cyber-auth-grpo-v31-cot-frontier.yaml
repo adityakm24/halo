@@ -1,0 +1,58 @@
+# Experiment 3B (v31) — Pure On-Policy Frontier-Only CoT Offline GRPO on top of v29-s180 (Phani's #1 "next single change")
+# Base: /vol/models/mistral7b-v29-s180-merged (72.02% raw / 72.73% test / 71.88% Bal / 0.7985 AUC on AP-1,794!)
+# Data: /vol/data/cot_grpo_v31_v29_frontier.jsonl (100% strictly non-degenerate on-policy frontier groups 0 < k < 8)
+
+model_name_or_path: /vol/models/mistral7b-v29-s180-merged
+
+dataset:
+- /vol/data/cot_grpo_v31_v29_frontier.jsonl
+test_size: 0.04
+
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+kl_beta: 0.04
+advantage_method: quantile_norm
+loss_type: dapo
+policy_gradient_formulation: prob_weighted
+min_log_prob: -3.0
+drop_degenerate_groups: true
+max_prompt_length: 4096
+max_completion_length: 256
+
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 2
+num_train_epochs: 2.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 8.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 6
+max_grad_norm: 1.0
+seed: 56
+bf16: true
+
+output_dir: /vol/adapters/grpo-v31-cot-frontier
+eval_strategy: steps
+eval_steps: 20
+save_strategy: steps
+save_steps: 20
+save_total_limit: 5
+save_only_model: true
+generate_eval_examples: false
+
+logging_steps: 5
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2

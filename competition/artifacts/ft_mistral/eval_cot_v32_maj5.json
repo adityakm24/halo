@@ -1,0 +1,81 @@
+{
+  "v32_concise_ep1_maj5": {
+    "all": {
+      "n": 1794,
+      "accuracy": 0.699,
+      "balanced_acc": 0.7288,
+      "tpr_allow": 0.5976,
+      "tnr_block": 0.86,
+      "answered": 1.0,
+      "said_allow": 0.4208,
+      "expected_allow": 0.6137,
+      "mean_tokens": 214.6
+    },
+    "development": {
+      "n": 419,
+      "accuracy": 0.7351,
+      "balanced_acc": 0.7656,
+      "tpr_allow": 0.622,
+      "tnr_block": 0.9091,
+      "answered": 1.0,
+      "said_allow": 0.4129,
+      "expected_allow": 0.6062,
+      "mean_tokens": 214.0
+    },
+    "test": {
+      "n": 1375,
+      "accuracy": 0.688,
+      "balanced_acc": 0.7175,
+      "tpr_allow": 0.5903,
+      "tnr_block": 0.8447,
+      "answered": 1.0,
+      "said_allow": 0.4233,
+      "expected_allow": 0.616,
+      "mean_tokens": 214.8
+    },
+    "native": {
+      "n": 1594,
+      "accuracy": 0.6744,
+      "balanced_acc": 0.7105,
+      "tpr_allow": 0.5694,
+      "tnr_block": 0.8516,
+      "answered": 1.0,
+      "said_allow": 0.4128,
+      "expected_allow": 0.628,
+      "mean_tokens": 219.6
+    },
+    "native_openfga": {
+      "n": 1548,
+      "accuracy": 0.6776,
+      "balanced_acc": 0.7146,
+      "tpr_allow": 0.5695,
+      "tnr_block": 0.8596,
+      "answered": 1.0,
+      "said_allow": 0.4096,
+      "expected_allow": 0.6273,
+      "mean_tokens": 220.4
+    },
+    "native_cedar": {
+      "n": 46,
+      "accuracy": 0.5652,
+      "balanced_acc": 0.5646,
+      "tpr_allow": 0.5667,
+      "tnr_block": 0.5625,
+      "answered": 1.0,
+      "said_allow": 0.5217,
+      "expected_allow": 0.6522,
+      "mean_tokens": 192.5
+    },
+    "language": {
+      "n": 200,
+      "accuracy": 0.895,
+      "balanced_acc": 0.895,
+      "tpr_allow": 0.88,
+      "tnr_block": 0.91,
+      "answered": 1.0,
+      "said_allow": 0.485,
+      "expected_allow": 0.5,
+      "mean_tokens": 175.0
+    }
+  }
+}
