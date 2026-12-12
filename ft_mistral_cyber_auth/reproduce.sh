@@ -17,8 +17,8 @@ set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 OUT="${HALO_FT_OUT:-${TMPDIR:-/tmp}/ft_mistral_cyber_auth}"
 MAX_TOKENS="${HALO_EVAL_MAX_TOKENS:-1024}"
-TEMPERATURE="${HALO_EVAL_TEMPERATURE:-0}"
-SEEDS="${HALO_EVAL_SEEDS:-1}"
+TEMPERATURE="${HALO_EVAL_TEMPERATURE:-0.7}"
+SEEDS="${HALO_EVAL_SEEDS:-3}"
 WORKERS="${HALO_EVAL_WORKERS:-32}"
 
 DS_BASE="https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset/resolve/main"
