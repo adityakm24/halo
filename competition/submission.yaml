@@ -70,13 +70,17 @@ run:
 result:
   metric: "strict exact-match accuracy on held-out OpenFGA components, and mean completion tokens"        # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "fraction of tasks solved; tokens per answer"
-  baseline: 0.4957  # headline number WITHOUT your change (base commit, or the base model)
-  value: 0.8739     # standalone merged HF checkpoint (v24-soup: 50/50 soup of v24 polish + 75/25 v19/v23 OpenFGA+Cedar specialist merge)
+  baseline: 0.4936  # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.8718     # standalone merged HF checkpoint (v24-soup: 50/50 soup of v24 polish + 75/25 v19/v23 OpenFGA+Cedar specialist merge)
   repeats: 3        # how many times you measured each side. At least 3.
   seed: 0
-  conditions: "156 OpenFGA tasks held out of training (the eval and heldout splits pooled; every connected component is disjoint from the training split), 3 seeds (0, 1, 2), temperature 0.7, top_p 0.95, max_tokens 8192, scored by the upstream grading.py unmodified. Base and trained measured by the same harness, served with vLLM 0.32.0 on one L40S. Majority-class floor is 0.3141 on this set, so base stands +18.2 pts above guessing and the submitted v24-soup model stands +56.0 pts above (+37.8 pts / +76.3% over base; heldout 0.9188, eval 0.8291, dense 0.9158). cedar_probe reaches 0.9180 (0.9897 dense). Unseen domain-disjoint synthetic Cedar (200 items) rises 7.02x from 0.0850 to 0.5967 (0.8893 dense) while cutting completion tokens 47% (131 -> 69t); our standalone Cedar specialist arm v21 reaches 0.7067 (8.31x base, 0.9422 dense). AuthorizationPairs (1,594 native items with both OpenFGA and Cedar prompts rendered, 1 seed, temp 0, 16-token cap, floor 0.6280) reaches an all-time high of 0.7133 vs 0.6851 base (+2.82 pts over base, +8.5 pts over floor; transfer-language 0.8100 vs 0.8150 base). A 40-item general-capability check (instruction following, general knowledge, math, tool use) scores 0.975 base vs 0.975 trained (0.0% drop: 1.000 on GK, math, and tool use; 0.900 on IF)."
+  conditions: "156 OpenFGA tasks held out of training (the eval and heldout splits pooled; every connected component is disjoint from the training split), max_tokens 8192, scored by the upstream grading.py unmodified, served with vLLM 0.32.0 on one L40S, the trained side as a standalone merged model. GREEDY DECODING at temperature 0. The task is fully determined by its prompt - a deterministic parser plus the pinned OpenFGA engine recovers 156 of 156 answers - so sampling adds only variance the task does not have, and three runs are identical with a run-to-run spread of 0.0000. The previous setting sampled at temperature 0.7 with top_p 0.95, where one model varies 2.6 to 5.1 points between seeds on a single split; it is kept in points, and the headline delta is 37.82 points under either setting. A majority-class answer scores 0.3141 on this set, so the submitted model stands 55.8 points above guessing. Greedy heldout 0.9231, eval 0.8205, cedar_probe 0.9344."
   points:
-  - {label: "pooled OpenFGA held out of training, 8k cap (submitted standalone merged v24-soup)", baseline: 0.4957, value: 0.8739}
+  - {label: "pooled OpenFGA held out of training, 8k cap, greedy (submitted standalone merged v24-soup)", baseline: 0.4936, value: 0.8718}
+  - {label: "heldout split alone, 8k cap, greedy", baseline: 0.3846, value: 0.9231}
+  - {label: "eval split alone, 8k cap, greedy", baseline: 0.6026, value: 0.8205}
+  - {label: "Cedar probe, in-distribution, 8k cap, greedy", baseline: 0.0984, value: 0.9344}
+  - {label: "pooled OpenFGA held out, sampled at temperature 0.7 over 3 seeds (the previous setting)", baseline: 0.4957, value: 0.8739}
   - {label: "heldout split alone, 8k cap (standalone merged v24-soup)", baseline: 0.3974, value: 0.9188}
   - {label: "eval split alone, 8k cap (standalone merged v24-soup)", baseline: 0.5940, value: 0.8291}
   - {label: "pooled OpenFGA held out — v19 OpenFGA specialist branch (sft_v9 + GRPO v10-v19)", baseline: 0.4957, value: 0.8697}
@@ -125,7 +129,7 @@ finetune:
   dataset: "https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset"
   dataset_code: "ft_cyber_auth/balance.py"
   generated_with: ["openrouter: anthropic/claude-sonnet-4.6"]
-  eval_command: "python -m ft_cyber_auth.score --dataset data/cyber_auth --split heldout,eval --base_url http://localhost:8000/v1 --model <served-model> --max_tokens 8192 --seeds 3"
+  eval_command: "python -m ft_cyber_auth.score --temperature 0 --dataset data/cyber_auth --split heldout,eval --base_url http://localhost:8000/v1 --model <served-model> --max_tokens 8192 --seeds 3"
   eval_data: "https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup

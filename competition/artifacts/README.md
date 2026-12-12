@@ -15,6 +15,7 @@ prefix of the file name.
 | `failures-20261212-131218.json` | `soup-v24-s75-50-50` | fail-eval, fail-heldout | NVIDIA L40S, 620.7 |
 | `failures-20261212-131553.json` | `soup-v24-s75-50-50` | fail-eval, fail-heldout | NVIDIA L40S, 620.7 |
 | `greedy-20261212-153738.json` | `soup-v24-s75-50-50` | greedy-cedar_probe, greedy-eval, greedy-heldout | NVIDIA L40S, 620.7 |
+| `greedy-20261212-154519.json` | `Qwen/Qwen3-4B-Instruct-2507` | greedy-cedar_probe, greedy-eval, greedy-heldout | NVIDIA L40S, 620.7 |
 | `margin-20261212-114006.json` | `soup-v24-s75-50-50` | margin-language, margin-native | NVIDIA L40S, 620.7 |
 | `mine-20261212-152250.json` | `soup-v24-s75-50-50` | mine-pool | NVIDIA L40S, 620.7 |
 | `native-format-20261212-120124.json` | `soup-v24-s75-50-50` | native-format | NVIDIA L40S, 620.7 |
