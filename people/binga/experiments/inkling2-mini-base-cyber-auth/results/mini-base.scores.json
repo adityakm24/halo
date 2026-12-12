@@ -1,0 +1,44 @@
+{
+ "all": {
+  "n": 1794,
+  "accuracy": 0.6644,
+  "always_allow_floor": 0.6137,
+  "said_allow": 0.9448,
+  "top1_is_answer": 1.0
+ },
+ "native": {
+  "n": 1594,
+  "accuracy": 0.6311,
+  "always_allow_floor": 0.628,
+  "said_allow": 0.9969,
+  "top1_is_answer": 1.0
+ },
+ "language": {
+  "n": 200,
+  "accuracy": 0.93,
+  "always_allow_floor": 0.5,
+  "said_allow": 0.53,
+  "top1_is_answer": 1.0
+ },
+ "native/cedar": {
+  "n": 46,
+  "accuracy": 0.6739,
+  "always_allow_floor": 0.6522,
+  "said_allow": 0.9783,
+  "top1_is_answer": 1.0
+ },
+ "development": {
+  "n": 419,
+  "accuracy": 0.6444,
+  "always_allow_floor": 0.6062,
+  "said_allow": 0.9523,
+  "top1_is_answer": 1.0
+ },
+ "test": {
+  "n": 1375,
+  "accuracy": 0.6705,
+  "always_allow_floor": 0.616,
+  "said_allow": 0.9425,
+  "top1_is_answer": 1.0
+ }
+}
