@@ -19,6 +19,10 @@ OUT="${HALO_FT_OUT:-${TMPDIR:-/tmp}/ft_cyber_auth}"
 SPLIT="${HALO_EVAL_SPLIT:-heldout,eval}"
 BUDGET="${HALO_EVAL_MAX_TOKENS:-8192}"
 SEEDS="${HALO_EVAL_SEEDS:-3}"
+# Greedy, because the task is fully determined: a parser and the pinned OpenFGA engine recover all
+# 156 held-out answers from the prompts. Sampling only adds spread, 2.6 to 5.1 points between seeds
+# on one model, which is wider than the effects this submission reports.
+TEMPERATURE="${HALO_EVAL_TEMPERATURE:-0}"
 
 ARCHIVE_URL="https://huggingface.co/datasets/harness-hub/agent-tasks/resolve/main/bundles/cyber-authorization.tar.gz"
 CATALOG_URL="https://huggingface.co/datasets/harness-hub/UltraTerminal/resolve/main/data/cyber.jsonl"
@@ -49,6 +53,7 @@ python -m ft_cyber_auth.score \
     --model "$HALO_EVAL_MODEL" \
     --max_tokens "$BUDGET" \
     --seeds "$SEEDS" \
+    --temperature "$TEMPERATURE" \
     --out "$OUT/score-$SPLIT-$BUDGET.json" \
     --trajectories "$OUT/trajectories-$SPLIT-$BUDGET.jsonl"
 
