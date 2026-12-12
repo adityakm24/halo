@@ -221,6 +221,44 @@ def merge(adapter: str, output: str = MERGED, hf_token: str = "") -> dict:
 
 
 # 45 minutes: the real arms took 188 and 230 seconds, so this is 11x headroom and still bounded.
+@app.function(image=image, timeout=40 * 60, volumes={"/cache": cache}, cpu=8.0, memory=131072)
+def soup(first: str, second: str, weight: float = 0.5, output: str = "") -> dict:
+    """Weight-space average of two merged models: `weight` on the first, the rest on the second.
+
+    No GPU: averaging parameters is memory-bound rather than compute-bound, so this runs on CPU for
+    a fraction of the cost of the training it combines.
+    """
+    import torch  # noqa: PLC0415 - present only inside the image
+    from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: PLC0415
+
+    if not 0.0 <= weight <= 1.0:
+        raise ValueError(f"weight must sit in [0, 1]; got {weight}")
+    destination = output or f"/cache/models/soup-{Path(first).name}-{Path(second).name}-{int(weight * 100)}"
+    started = time.monotonic()
+    head = AutoModelForCausalLM.from_pretrained(first, dtype=torch.bfloat16, device_map="cpu")
+    tail = AutoModelForCausalLM.from_pretrained(second, dtype=torch.bfloat16, device_map="cpu")
+    mixed = tail.state_dict()
+    differing = []
+    with torch.no_grad():
+        for name, tensor in head.state_dict().items():
+            if name not in mixed or mixed[name].shape != tensor.shape:
+                differing.append(name)
+                continue
+            mixed[name] = (tensor.float() * weight + mixed[name].float() * (1.0 - weight)).to(torch.bfloat16)
+    if differing:
+        raise RuntimeError(f"{len(differing)} parameters do not line up, first: {differing[:3]}")
+    head.load_state_dict(mixed)
+    head.save_pretrained(destination, safe_serialization=True)
+    AutoTokenizer.from_pretrained(second).save_pretrained(destination)
+    cache.commit()
+    return {
+        "output": destination,
+        "weight_on_first": weight,
+        "parameters": len(mixed),
+        "seconds": round(time.monotonic() - started, 1),
+    }
+
+
 @app.function(image=image, gpu=GPU, timeout=60 * 60, volumes={"/cache": cache}, cpu=8.0, memory=65536)
 def train(stage: str, overrides: list[str], hf_token: str = "") -> dict:
     """Runs one training stage and returns what it wrote, with the tail of its log on failure."""
@@ -353,6 +391,12 @@ def dryrun_retrain(hf_token: str = "") -> dict:
     }
     print(json.dumps(res, indent=2), flush=True)
     return res
+
+
+@app.local_entrypoint()
+def blend(first: str, second: str, weight: float = 0.5, output: str = "") -> None:
+    """Souping as its own entry point, so it never has to ride on a training stage."""
+    print(json.dumps(soup.remote(first, second, weight, output), indent=2))
 
 
 @app.local_entrypoint()

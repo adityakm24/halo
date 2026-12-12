@@ -60,7 +60,20 @@ def verify(ref: str) -> dict:
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("w") as handle:
         server = subprocess.Popen(
-            ["vllm", "serve", MODEL, "--port", str(PORT), "--return-tokens-as-token-ids", "--max-model-len", "16384"],
+            [
+                "vllm",
+                "serve",
+                MODEL,
+                "--port",
+                str(PORT),
+                "--return-tokens-as-token-ids",
+                # Matching the harness that produced the manifest's number. Greedy decoding is
+                # deterministic within one serving configuration, not necessarily across two.
+                "--max-model-len",
+                "36864",
+                "--gpu-memory-utilization",
+                "0.90",
+            ],
             stdout=handle,
             stderr=subprocess.STDOUT,
         )
