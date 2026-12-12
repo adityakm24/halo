@@ -32,7 +32,8 @@ SERVER_READY_TIMEOUT_SECONDS = 1800
 SERVER_POLL_SECONDS = 5.0
 #: vLLM serves a trained adapter beside its base; the name the scorer asks for.
 ADAPTER_NAME = "ft"
-MAX_LORA_RANK = 32
+#: 128, not 32: the v19 lineage trains r=128 adapters and vLLM refuses to load one above the cap.
+MAX_LORA_RANK = 128
 SAMPLE_SECONDS = 3.0
 SAMPLE_HISTORY = 400
 STATUS_KEY = "status"
@@ -143,6 +144,25 @@ PHASES = {
     "failures": [
         {"name": "fail-heldout", "split": "heldout", "max_tokens": 8192, "seeds": 1, "trajectories": True},
         {"name": "fail-eval", "split": "eval", "max_tokens": 8192, "seeds": 1, "trajectories": True},
+    ],
+    # Scores a generated pool and keeps every answer, so the tasks this checkpoint gets wrong can be
+    # mined as training signal rather than guessed at.
+    # The judged metric samples at 0.7 on a task a parser and the engine solve 156/156, so its answer
+    # is fully determined. Greedy decoding removes variance the task does not have.
+    "greedy": [
+        {"name": "greedy-heldout", "split": "heldout", "max_tokens": 8192, "seeds": 1, "temperature": 0.0},
+        {"name": "greedy-eval", "split": "eval", "max_tokens": 8192, "seeds": 1, "temperature": 0.0},
+        {"name": "greedy-cedar_probe", "split": "cedar_probe", "max_tokens": 8192, "seeds": 1, "temperature": 0.0},
+    ],
+    "mine": [
+        {
+            "name": "mine-pool",
+            "split": "synthetic_train",
+            "dataset": "/cache/synthetic/mine-pool",
+            "max_tokens": 8192,
+            "seeds": 1,
+            "trajectories": True,
+        },
     ],
     "margin": [
         {"name": "margin-native", "scorer": "calibrate", "track": "native", "max_tokens": 8, "seeds": 1},
@@ -592,6 +612,9 @@ def _run_job(job: dict, out: Path, watched: Path, served: str) -> dict:
         str(job["max_tokens"]),
         "--seeds",
         str(job["seeds"]),
+        # A job naming a temperature was being ignored: the scorer kept its own 0.7 default, so the
+        # spread jobs never ran at the 1.0 they ask for.
+        *(["--temperature", str(job["temperature"])] if "temperature" in job else []),
         "--out",
         str(result),
         "--progress",
