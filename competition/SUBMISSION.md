@@ -226,6 +226,20 @@ hard. More generated data, of any shape we know how to ask for, will not move th
 - **Model:** `https://huggingface.co/adityakm24/qwen3-4b-cyber-auth-halo`
 - **Datasets:** `https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset`
 
+## Published
+
+| What | Where |
+|---|---|
+| Writeup | <https://halo-ft-hf-cyber-auth-writeup.lovable.app> (Lovable, open without sign-in) |
+| Writeup, mirror | <https://huggingface.co/spaces/adityakm24/qwen3-4b-cyber-auth-writeup> (static HuggingFace Space) |
+| Model | <https://huggingface.co/adityakm24/qwen3-4b-cyber-auth-halo> |
+| Datasets | <https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset> |
+| Code | <https://github.com/adityakm24/halo/tree/ft-cyber-auth> |
+
+The writeup carries the team lead, a `Platforms used` section naming what ran on each partner
+platform and how much, and the three findings that cut against this submission. It also links the
+team's other three tracks, each of which has its own writeup and its own manifest.
+
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
