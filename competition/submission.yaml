@@ -57,7 +57,7 @@ finetune:
     - "openrouter: anthropic/claude-sonnet-4.6 (domain vocabularies only; zero labels)"
   eval_command: "HALO_EVAL_URL=http://localhost:8000/v1 HALO_EVAL_MODEL=sastry182003/mistral7b-cyber-auth-v27-champion bash ft_mistral_cyber_auth/reproduce.sh"
   eval_data: "https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset"
-  post: ""
+  post: "https://x.com/sastry182003/status/2131936171127435699"
 
 partner:
   used: "Modal (modal.com): 100% of Halo 1.3.0 SFT (1x H100), offline GRPO (1x H100), on-policy rollout generation (1x L40S), dedicated ephemeral vLLM 6-benchmark & 3-seed evaluations (1x L40S), CPU weight-space model souping, and HF publishing ran on Modal (~$77.50 total across ~21 GPU-hrs). No OpenRouter or other partner APIs ran inside our ft-mistral pipeline, so only modal is claimed."

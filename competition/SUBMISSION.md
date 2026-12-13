@@ -39,6 +39,7 @@ Requires `1` GPU (`H100` or `L40S`) serving `mistralai/Mistral-7B-Instruct-v0.3`
 - Writeup (public HF Space): `https://huggingface.co/spaces/sastry182003/mistral7b-cyber-auth-writeup`
 - Model: `https://huggingface.co/sastry182003/mistral7b-cyber-auth-v27-champion`
 - Derived Dataset: `https://huggingface.co/datasets/sastry182003/mistral7b-cyber-auth-halo-data`
+- X Post: `https://x.com/sastry182003/status/2131936171127435699`
 
 ## What it builds on
 
