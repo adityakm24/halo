@@ -133,8 +133,7 @@ finetune:
   generated_with: ["openrouter: anthropic/claude-sonnet-4.6"]
   eval_command: "python -m ft_cyber_auth.score --temperature 0 --dataset data/cyber_auth --split heldout,eval --base_url http://localhost:8000/v1 --model <served-model> --max_tokens 8192 --seeds 3"
   eval_data: "https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset"
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
+  post: "https://x.com/adityakm24/status/2132097263480815821"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
