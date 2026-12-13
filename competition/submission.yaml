@@ -35,12 +35,12 @@ title: "Harbor agent tasks as a Halo RL environment, and what post-training Gemm
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
 description: >
-  A reusable Harbor-to-Halo environment (environment_type: harbor) that runs UltraTerminal and
-  Terminal-Bench coding tasks as a Halo RL environment, with zero lines changed under halo/, plus an
+  A reusable Harbor-to-Halo environment (environment_type: harbor) that runs Harbor-format coding
+  tasks (the format UltraTerminal and Terminal-Bench use) as a Halo RL environment, with zero lines changed under halo/, plus an
   honest account of post-training Gemma 4 26B-A4B-it on them. Rejection-sampling SFT moved held-out
   task success 0.400 -> 0.436 graded, which a paired bootstrap says is a null: the 95% CI spans zero
-  and strict scoring moves +0.0. The measured wins are elsewhere and are inference-time: a 2,048-token
-  reasoning cap cuts generated tokens ~13% while raising solve rate, and SFT cut unsupported
+  and strict scoring moves +0.0. The measured wins are elsewhere: an inference-time 2,048-token
+  reasoning cap cuts generated tokens ~13% with no solve-rate cost (+4 pts, CI spans zero), and SFT cut unsupported
   success claims 52 -> 41 while making the agent more thorough, not leaner.
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
@@ -138,7 +138,7 @@ finetune:
   generated_with: ["self: google/gemma-4-26B-A4B-it"]   # rejection sampling from the base model's own episodes
   eval_command: "SEEDS=4 THINKING_CAP=2048 bash halo-harbor-env/scripts/eval_heldout.sh DarshanAdiga/gemma4-26b-a4b-harbor-sft-lora"
   eval_data: "https://huggingface.co/datasets/DarshanAdiga/halo-harbor-ut2-pack"
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/adigadarshan/status/2132022581876375882"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
@@ -148,11 +148,12 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: >
-    Modal (modal.com): ~$75, ~3,300 agent episodes - the GRPO rollouts and most evaluation and
-    difficulty-screening episodes, on H200. OpenRouter (openrouter.ai): under $5, task triage and
-    difficulty screening. White Circle (whitecircle.ai): 5 safety policies created for the agent's
+    Modal (modal.com): ~$75, one CPU sandbox per agent episode built from the task's own image (~3,300
+    episodes: GRPO rollouts, collection, evaluation and difficulty screening; 0.5 core / 1 GiB each), plus
+    early GPU screening. OpenRouter (openrouter.ai): under $5, end-to-end tests of the environment with
+    hosted Gemma 4 26B-A4B before our GPUs were up. White Circle (whitecircle.ai): 5 safety policies created for the agent's
     tool-use transcripts; scoring the trajectories through them was blocked by the per-second rate
-    limit, so no scores are reported. GPU training itself ran on HuggingFace Jobs (~$138), which is
+    limit, so no scores are reported. GPU training and evals ran on HuggingFace Jobs (~$220), which is
     execution only and is not claimed as a partner track.
   url: "https://huggingface.co/spaces/DarshanAdiga/halo-gemma-adg"
   video: ""
@@ -171,7 +172,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
+final_review: true
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -181,15 +182,16 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: ["https://huggingface.co/datasets/DarshanAdiga/halo-ftgemma-runs"]   # run records + trajectories.tar.gz
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+trajectories: ["https://huggingface.co/datasets/DarshanAdiga/halo-ftgemma-runs/blob/main/trajectories.tar.gz"]   # run records + trajectories.tar.gz
+builds_on: ["Harbor task format and UltraTerminal tasks (harness-hub): the source of every training and eval task", "Halo 1.3.0 Gemma 4 chat template (jinja-templates/gemma4)"]       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: "https://huggingface.co/spaces/DarshanAdiga/halo-gemma-adg"
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/artifacts"]   # 24 files, 15.7 MB gzipped; INDEX.md maps each file to the number it backs
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
+artifacts: ["competition/artifacts", "https://huggingface.co/datasets/DarshanAdiga/halo-ftgemma-runs", "halo-harbor-env/docs/ft_gemma_final_report.md"]   # 24 files, 15.7 MB gzipped; INDEX.md maps each file to the number it backs
+agents:
+  - {name: "Claude (Cowork / Claude Code)", model: "claude-opus-5-5"}          # coding agents used: - {name: "Claude Code", model: "..."}
 notes: >
   The contribution is the environment, not the checkpoint. halo-harbor-env runs Harbor-format agent
   tasks as a Halo RL environment with ZERO lines changed under halo/ (verified by diffing this branch
@@ -200,6 +202,11 @@ notes: >
   nulls - see limitations. Every headline number in this manifest was recomputed from the raw episode
   JSONL in competition/artifacts, not copied from a log: baseline 0.4000 and value 0.4358 over 180
   episodes per side, and both confidence intervals reproduce from eval/sft4/*.jsonl.gz.
+  Reward-hacking audit against each task's real test inventory: of 176 collected solves, 38 wrote to the
+  repo's own test files and 51 solved without running the tests; both groups were excluded from the SFT
+  data. Trajectories were scrubbed (327 images removed; e-mails, names, paths redacted) and scanned with
+  detect-secrets, key regexes and trufflehog v3.100.1: 0 verified secrets (unverified hits are a
+  log-record UUID and the test-fixture URL ftp://foo:bar@ftp.example.org).
 limitations: >
   The headline is a null and is reported as one. Two online GRPO runs moved nothing (0.344 -> 0.333
   and -> 0.281 strict) and were measured at only 2 seeds, below this manifest's own repeats floor, so
@@ -211,9 +218,8 @@ limitations: >
   token win comes from the inference-time reasoning cap instead, which is not post-training. The
   White Circle policies were created but never scored against, so no safety numbers are claimed. Only
   one model family was tested (Gemma 4 26B-A4B-it); the environment is model-agnostic by construction
-  but that is untested elsewhere. competition/artifacts/INDEX.md lists eval/sft4/*.log files that are
-  not in the folder: the headline is backed by its two .jsonl.gz episode files, which is the raw data.
+  but that is untested elsewhere.
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "google/gemma-4-26B-A4B-it"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}

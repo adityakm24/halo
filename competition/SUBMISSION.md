@@ -43,7 +43,7 @@ unevaluated and labelled as such.
 Three things, and the largest of them is not post-training at all.
 
 **A 2,048-token reasoning cap.** On the base model, capping reasoning cut generated tokens per episode
-from 14,388 to 12,539 — about 13% — while *raising* solve rate 0.427 → 0.467. Capping to 1,024 cut
+from 14,388 to 12,539 — about 13% — with no solve-rate cost (0.427 → 0.467, +4 points, CI spans zero). Capping to 1,024 cut
 tokens to 11,254. This is an inference-time setting, free to apply, and it is the clearest efficiency
 win in this submission.
 
@@ -74,14 +74,12 @@ task's own tests in a fresh sandbox. Both sides are scored in one job against on
 
 ## Artifacts
 
-`competition/artifacts/` holds 24 files, 15.7 MB gzipped, with `INDEX.md` mapping each file to the
+`competition/artifacts/` holds 43 files, ~16 MB gzipped, with `INDEX.md` mapping each file to the
 number it backs and `SHA256SUMS` covering all of them. Every headline figure in the manifest was
 **recomputed from the raw episode JSONL**, not copied from a log — 0.4000 and 0.4358 over 180 episodes
 per side, with both confidence intervals reproducing from `eval/sft4/*.jsonl.gz`.
 
-One gap, stated rather than hidden: `INDEX.md` lists `eval/sft4/*.log` files that are not in the
-folder. The headline rests on the two `.jsonl.gz` episode files, which are the raw data the logs
-would only have summarized.
+The run logs (`*.log`, force-added past Halo's `*.log` gitignore) are included too.
 
 ## Published
 
@@ -97,15 +95,21 @@ Trajectories were scrubbed before publishing: 327 images removed, e-mails, names
 `detect-secrets` and key regexes found no real credentials; `trufflehog` v3.100.1 reported 0 verified
 findings over the unpacked trajectories and over `competition/artifacts`.
 
+## Reward-hacking audit
+
+Against each task's real test inventory: 38 of 176 collected solves wrote to the repo's own test files, and 51 solved without running the tests. Both groups were excluded from the SFT data.
+
+X post: https://x.com/adigadarshan/status/2132022581876375882
+
 ## Platforms used
 
-- **Modal** — about **$75**, **~3,300 agent episodes**: the GRPO rollouts plus most evaluation and
-  difficulty-screening episodes, on H200.
-- **OpenRouter** — **under $5**: task triage and difficulty screening.
+- **Modal** — about **$75**, **~3,300 agent episodes**: one CPU sandbox per episode, built from the task's
+  own image (GRPO rollouts, collection, evaluation, difficulty screening), plus early GPU screening.
+- **OpenRouter** — **under $5**: end-to-end tests of the environment with hosted Gemma 4 26B-A4B.
 - **White Circle** — **5 safety policies created** for the agent's tool-use transcripts. Scoring the
   trajectories through them was blocked by the per-second rate limit, so **no scores are reported**.
 
-GPU training ran on HuggingFace Jobs (about **$138**) on teammate-provided credit. HF Jobs is not a
+GPU training and evals ran on HuggingFace Jobs (about **$220**) on teammate-provided credit. HF Jobs is not a
 partner track, so it is listed as execution only and claimed for nothing.
 
 ## Team

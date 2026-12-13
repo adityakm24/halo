@@ -1,0 +1,7 @@
+tasks unpacked: 219
+modal 1.7.0
+vLLM healthy after 240 s
+['google/gemma-4-26B-A4B-it']
+base-medium  episodes=90 valid=90 solve=0.344 calls=16.7 calls_solved=15.3 tokens=14425 wall=332s
+base-low     episodes=90 valid=90 solve=0.333 calls=16.1 calls_solved=15.9 tokens=14120 wall=325s
+[90mHint: Stream ended. Run `hf jobs inspect DarshanAdiga/6b168f71544e98e3afe78fc9` to check the final status (e.g. COMPLETED or ERROR).[0m

@@ -1,0 +1,44 @@
+
+Downloading bucket files:   0%|          |  0.00B / 6.96MB            [ADownloading bytes:           |  0.00B            Downloading bytes: ▍         |  282kB, 2.48kB/s  
+Downloading bucket files:   1%|          | 57.1kB / 6.96MB            [ADownloading bytes: ██████████| 6.93MB,  665kB/s  Downloading bytes: ██████████| 6.93MB,  665kB/s  
+Downloading bucket files: 100%|██████████| 6.96MB / 6.96MB,  672kB/s  
+[32m✓ Downloaded[0m
+  src: hf://buckets/DarshanAdiga/halo-runs/_pkg/8b641d409288e63d.tgz
+  dst: /tmp/pkg.tgz
+
+Downloading bytes:           |  0.00B            [A
+Reconstructing (incomplete total...): |          |  0.00B /  0.00B            [A
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s][A
+Reconstructing (incomplete total...):   0%|          |  0.00B /  343kB            [A
+Reconstructing (incomplete total...):   0%|          |  0.00B /  438kB            [A
+Reconstructing (incomplete total...):  90%|█████████ |  438kB /  485kB            [A
+Reconstructing (incomplete total...):  62%|██████▏   |  485kB /  784kB            [A
+Reconstructing (incomplete total...):  90%|█████████ |  784kB /  869kB            [A
+Reconstructing (incomplete total...): 100%|█████████▉|  869kB /  871kB            [A
+Reconstructing (incomplete total...):  92%|█████████▏|  871kB /  951kB            [A
+Reconstructing (incomplete total...):   2%|▏         |  951kB / 49.9MB            [A
+Downloading bytes: ▏         |  968kB            [A
+Downloading bytes: ███████   | 35.4MB,  592kB/s  [A
+Reconstructing (incomplete total...): 100%|██████████| 49.9MB / 49.9MB            [A
+Fetching 8 files: 100%|██████████| 8/8 [00:02<00:00,  2.67it/s][AFetching 8 files: 100%|██████████| 8/8 [00:03<00:00,  2.67it/s]
+
+Downloading bytes: ██████████| 49.9MB, 16.3MB/s  [A
+Download complete: ██████████| 49.9MB, 16.3MB/s  [A
+Reconstruction complete: 100%|██████████| 49.9MB / 49.9MB, 17.0MB/s               [ADownload complete: ██████████| 49.9MB, 16.3MB/s  
+Reconstruction complete: 100%|██████████| 49.9MB / 49.9MB, 17.0MB/s  
+[fetch] dataset ok
+tasks unpacked: 219
+modal 1.7.0
+vLLM healthy after 240 s
+['google/gemma-4-26B-A4B-it']
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[sync] /outputs -> hf://buckets/DarshanAdiga/halo-runs
+[90mHint: Stream ended. Run `hf jobs inspect adityakm24/6b1bd3af1d2c2e31c0b65ad7` to check the final status (e.g. COMPLETED or ERROR).[0m

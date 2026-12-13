@@ -1,0 +1,7 @@
+tasks unpacked: 219
+modal 1.7.0
+vLLM healthy after 315 s
+['google/gemma-4-26B-A4B-it', 'harbor-lora']
+base  episodes=90 valid=74 solve=0.351 calls=14.8 calls_solved=14.4 tokens=13056 wall=389s
+lora  episodes=90 valid=72 solve=0.417 calls=15.8 calls_solved=14.6 tokens=13171 wall=395s
+[90mHint: Stream ended. Run `hf jobs inspect DarshanAdiga/6b156d2cdccc34da94594470` to check the final status (e.g. COMPLETED or ERROR).[0m
