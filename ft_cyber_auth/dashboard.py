@@ -236,8 +236,13 @@ def _preview(answers: dict[str, str], tasks: Path) -> list[dict]:
     image=image,
     volumes={"/results": results, "/cache": cache},
     min_containers=0,
+    # The page polls /api/status every 3 s for as long as a tab is open, which is
+    # faster than the scaledown window, so viewers keep a container alive. Without
+    # these two the fan-out is one container per in-flight request and unbounded.
+    max_containers=2,
     timeout=120,
 )
+@modal.concurrent(max_inputs=100)
 @modal.asgi_app(label=APP_NAME)
 def wall():
     """The page and its two read-only endpoints, on one origin so the page can poll itself."""
