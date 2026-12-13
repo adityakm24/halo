@@ -32,6 +32,8 @@ REPOS = [
      [(DATA / "adapters/run1" / f, f, None) for f in ADAPTER]),
     ("model", f"{USER}/gemma4-26b-a4b-harbor-lora-run2", "lora-run2",
      [(DATA / "adapters/run2" / f, f, None) for f in ADAPTER]),
+    ("model", f"{USER}/gemma4-26b-a4b-harbor-lora-run3", "lora-run3",
+     [(DATA / "train/run3_ckpt5" / f, f, None) for f in ADAPTER]),
     ("dataset", f"{USER}/halo-harbor-ut2-pack", "ut2-pack",   # tasks.tar.gz + 4 splits are already there
      [(DATA / "ut2/halo/train_pool_v2.jsonl", "halo/train_pool_v2.jsonl", None),
       (DATA / "ut2/halo/heldout_eval.jsonl", "halo/heldout_eval.jsonl", None),
