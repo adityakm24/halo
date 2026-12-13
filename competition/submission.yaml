@@ -28,13 +28,20 @@ track: "ft-gemma"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []   # list only what you actually ran on, with what ran there
+partner_tracks: ["modal", "openrouter", "white-circle"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Harbor agent tasks as a Halo RL environment, and what post-training Gemma 4 26B-A4B on them did not do"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: >
+  A reusable Harbor-to-Halo environment (environment_type: harbor) that runs UltraTerminal and
+  Terminal-Bench coding tasks as a Halo RL environment, with zero lines changed under halo/, plus an
+  honest account of post-training Gemma 4 26B-A4B-it on them. Rejection-sampling SFT moved held-out
+  task success 0.400 -> 0.436 graded, which a paired bootstrap says is a null: the 95% CI spans zero
+  and strict scoring moves +0.0. The measured wins are elsewhere and are inference-time: a 2,048-token
+  reasoning cap cuts generated tokens ~13% while raising solve rate, and SFT cut unsupported
+  success claims 52 -> 41 while making the agent more thorough, not leaner.
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +61,11 @@ base_commit: "e4048dd7cbbfbc71dacf58281fa0f9063675af9f"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "torchrun --nproc_per_node=1 scripts/training/sft.py halo-harbor-env/configs/gemma4-26b-a4b-harbor-sft-submission.yaml"
+  config: "halo-harbor-env/configs/gemma4-26b-a4b-harbor-sft-submission.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"
+  minutes: 17       # 16.8 min after model load, 1x H200; downloads are public (Gemma 4 base + the Hub dataset)
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +75,37 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "task success on 45 held-out Harbor coding tasks, graded (time-outs scored by the task's own tests)"
+  unit: "fraction of episodes solved"
+  baseline: 0.400   # Gemma 4 26B-A4B-it, reasoning cap 2,048, 45 tasks x 4 attempts = 180 episodes
+  value: 0.436      # + the LoRA adapter, same protocol, same server, same job (0.4358 exactly)
+  repeats: 4
+  seed: 42
+  conditions: >
+    45 held-out tasks from 4 repositories never used in training, 4 attempts each (180 episodes per
+    side), reasoning cap 2,048, reasoning effort medium, temperature 1.0, max 30 turns, 8,192 max
+    tokens, 600 s episode timeout, concurrency 24. Both sides scored in the same job against the same
+    vLLM server, the LoRA served not merged. THIS RESULT IS A NULL: a paired per-task bootstrap
+    (10,000 resamples) gives +3.9 points with a 95% CI of [-2.2, +10.6], which spans zero, and strict
+    scoring (time-outs = 0) moves +0.0 with a CI of [-6.1, +6.1]. Seed spread on the base model alone
+    is 8.8 points across the 4 attempts (0.356 to 0.444), which is larger than the effect. 61 of 180
+    episodes timed out on each side.
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "SFT, graded, 45x4 (the headline; CI spans zero)", baseline: 0.400, value: 0.436}
+    - {label: "SFT, strict scoring, time-outs = 0, 45x4", baseline: 0.344, value: 0.344}
+    - {label: "online GRPO run 2 vs base, strict, 45x2 (null; 2 seeds, below the repeats floor)", baseline: 0.344, value: 0.333}
+    - {label: "online GRPO run 1 vs base, strict, 45x2 (null)", baseline: 0.344, value: 0.281}
+    - {label: "reasoning cap 2,048 vs none: generated tokens per episode, base model, 45x2", baseline: 14388, value: 12539}
+    - {label: "reasoning cap 2,048 vs none: solve rate, base model, 45x2", baseline: 0.427, value: 0.467}
+    - {label: "reasoning cap 1,024 vs none: generated tokens per episode, base model, 45x2", baseline: 14388, value: 11254}
+    - {label: "unsupported success claims over the SFT eval (fewer is better)", baseline: 52, value: 41}
+    - {label: "tool calls per episode, SFT vs base (SFT is MORE thorough, not leaner)", baseline: 16.8, value: 20.8}
+    - {label: "generated tokens per episode, SFT vs base (same direction)", baseline: 12239, value: 13162}
+    - {label: "lines changed under halo/ to add the environment", baseline: 0, value: 0}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +128,16 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/DarshanAdiga/gemma4-26b-a4b-harbor-sft-lora"
+  # (LoRA r128 on attention + dense MLP; MoE experts frozen.) Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  recipe: "halo-harbor-env/configs/gemma4-26b-a4b-harbor-sft-submission.yaml"
+  command: "torchrun --nproc_per_node=1 scripts/training/sft.py halo-harbor-env/configs/gemma4-26b-a4b-harbor-sft-submission.yaml"
+  dataset: "https://huggingface.co/datasets/DarshanAdiga/halo-ftgemma-sft-rows"
+  dataset_code: "halo-harbor-env/scripts/build_sft.py"
+  generated_with: ["self: google/gemma-4-26B-A4B-it"]   # rejection sampling from the base model's own episodes
+  eval_command: "SEEDS=4 THINKING_CAP=2048 bash halo-harbor-env/scripts/eval_heldout.sh DarshanAdiga/gemma4-26b-a4b-harbor-sft-lora"
+  eval_data: "https://huggingface.co/datasets/DarshanAdiga/halo-harbor-ut2-pack"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -120,8 +147,14 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: >
+    Modal (modal.com): ~$75, ~3,300 agent episodes - the GRPO rollouts and most evaluation and
+    difficulty-screening episodes, on H200. OpenRouter (openrouter.ai): under $5, task triage and
+    difficulty screening. White Circle (whitecircle.ai): 5 safety policies created for the agent's
+    tool-use transcripts; scoring the trajectories through them was blocked by the per-second rate
+    limit, so no scores are reported. GPU training itself ran on HuggingFace Jobs (~$138), which is
+    execution only and is not claimed as a partner track.
+  url: "https://huggingface.co/spaces/DarshanAdiga/halo-gemma-adg"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -148,17 +181,38 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/DarshanAdiga/halo-ftgemma-runs"]   # run records + trajectories.tar.gz
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/DarshanAdiga/halo-gemma-adg"
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts: ["competition/artifacts"]   # 24 files, 15.7 MB gzipped; INDEX.md maps each file to the number it backs
 agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: >
+  The contribution is the environment, not the checkpoint. halo-harbor-env runs Harbor-format agent
+  tasks as a Halo RL environment with ZERO lines changed under halo/ (verified by diffing this branch
+  against its base commit), and carries the tooling around it: task download and validation, baseline
+  evaluation, difficulty screening, rejection-sampling SFT data generation, and launchers for HF Jobs
+  and Modal. 219 of 246 candidate tasks validated end to end; the Halo adapter passes its own 13-case
+  self-test. The post-training results on top of it are reported as measured, which means mostly as
+  nulls - see limitations. Every headline number in this manifest was recomputed from the raw episode
+  JSONL in competition/artifacts, not copied from a log: baseline 0.4000 and value 0.4358 over 180
+  episodes per side, and both confidence intervals reproduce from eval/sft4/*.jsonl.gz.
+limitations: >
+  The headline is a null and is reported as one. Two online GRPO runs moved nothing (0.344 -> 0.333
+  and -> 0.281 strict) and were measured at only 2 seeds, below this manifest's own repeats floor, so
+  they are listed as points and are NOT the headline; GRPO run 3 was stopped at 9 steps and never
+  evaluated - its checkpoint 5 is published unevaluated. The evaluation is noisy at this scale: 45
+  tasks, 8.8 points of seed spread on the base model alone, and 61 of 180 episodes hitting the 600 s
+  wall-clock timeout on each side, which is why a 3.9-point difference cannot be resolved. SFT did
+  not make the agent cheaper: tool calls rose 16.8 -> 20.8 and generated tokens 12,239 -> 13,162. The
+  token win comes from the inference-time reasoning cap instead, which is not post-training. The
+  White Circle policies were created but never scored against, so no safety numbers are claimed. Only
+  one model family was tested (Gemma 4 26B-A4B-it); the environment is model-agnostic by construction
+  but that is untested elsewhere. competition/artifacts/INDEX.md lists eval/sft4/*.log files that are
+  not in the folder: the headline is backed by its two .jsonl.gz episode files, which is the raw data.
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

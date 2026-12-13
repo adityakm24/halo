@@ -1,137 +1,132 @@
-# Gemma-4-26B-A4B as a multi-turn terminal coding agent
+# Harbor agent tasks as a Halo RL environment, and what post-training Gemma 4 26B-A4B on them did not do
 
-**Track:** `ft-gemma` · **Branch:** `ft-gemma` · **Team:** MenInBlack
+**Track:** `ft-gemma` · **Base model:** `google/gemma-4-26B-A4B-it` · **Base commit:** `e4048dd7`
 
-> **Empty scaffold for @DarshanAdiga.** Cut from `competition`, so `competition/` and
-> `base_commit` are already right. **Every number is yours. Nothing is filled in on your
-> behalf and nothing is guessed.** Replace this whole file when you write yours.
+## What this is
 
----
+`halo-harbor-env` runs **Harbor-format agent tasks** — UltraTerminal, Terminal-Bench, SWE-smith and
+SWE-Gym conversions — as a Halo RL environment (`environment_type: harbor`), and carries the tooling
+around it: task download and validation, baseline evaluation, difficulty screening, rejection-sampling
+SFT data generation, and one-command launchers for HuggingFace Jobs and Modal.
 
-# Checklist
+It needs **zero lines changed under `halo/`**. That is verified, not asserted: diffing this branch
+against its base commit over `halo/` returns nothing. 219 of 246 candidate tasks validate end to end,
+and the Halo adapter passes its own 13-case self-test.
 
-Each line is a thing a judge checks. Tick it or say why it does not apply.
+The environment is the contribution. The post-training results on top of it are reported as measured,
+which means mostly as nulls.
 
-## A. The seven that decide whether you are judged at all
+## The headline, and why it is a null
 
-| # | Item | Rule |
-|---|---|---|
-| 1 | Branch pushed to **both** `adityakm24/halo-private` and `adityakm24/halo` | `AGENTS.md:213` item 5; the App record comes from the private copy (`:58`) |
-| 2 | `competition/submission.yaml` filled | `AGENTS.md:213` item 5 |
-| 3 | `competition/SUBMISSION.md` written, naming this branch | `AGENTS.md:213` item 5 |
-| 4 | Model **public** on HuggingFace, card names the White Circle Halo Competition | `AGENTS.md:136` — **a private model is judged as missing** |
-| 5 | Training dataset **public** on HuggingFace | same |
-| 6 | Public writeup, names the team lead, has a "Platforms used" section | `AGENTS.md:211` item 3 |
-| 7 | X post address in `finetune.post` | post-training track |
+Rejection-sampling SFT on the base model's own successful episodes moved held-out task success from
+**0.400 to 0.436** graded, over 45 tasks × 4 attempts per side.
 
-Then `final_review: true`, which `AGENTS.md:82` says to set **only on your own word**, not
-the lead's and not mine.
+That difference does not survive its own error bars:
 
-## B. Fields to fill, in the order they bite
+| | base | SFT | delta | 95% CI | verdict |
+|---|---|---|---|---|---|
+| graded | 0.400 | 0.436 | +3.9 pts | [−2.2, +10.6] | spans zero |
+| strict (time-outs = 0) | 0.344 | 0.344 | +0.0 pts | [−6.1, +6.1] | spans zero |
 
-`track` and `base_commit` are done. The rest:
+Paired per-task bootstrap, 10,000 resamples. The base model's own **seed spread is 8.8 points**
+across its four attempts (0.356 to 0.444) — larger than the effect being measured — and **61 of 180
+episodes hit the 600 s wall-clock timeout on each side**. At 45 tasks this evaluation cannot resolve a
+4-point difference, and we do not claim it does.
 
+Two **online GRPO** runs moved nothing either: 0.344 → 0.333 and 0.344 → 0.281 strict. Those were
+measured at 2 seeds, below this manifest's own repeats floor, so they are reported as `points` and are
+not the headline. Run 3 was stopped at 9 steps and never evaluated; its checkpoint 5 is published
+unevaluated and labelled as such.
+
+## What did move
+
+Three things, and the largest of them is not post-training at all.
+
+**A 2,048-token reasoning cap.** On the base model, capping reasoning cut generated tokens per episode
+from 14,388 to 12,539 — about 13% — while *raising* solve rate 0.427 → 0.467. Capping to 1,024 cut
+tokens to 11,254. This is an inference-time setting, free to apply, and it is the clearest efficiency
+win in this submission.
+
+**Fewer unsupported success claims.** Over the SFT evaluation, episodes where the agent declared
+success its own tests did not support fell from **52 to 41**, a 21% reduction. A coding agent that
+stops claiming victory it cannot back is more useful than one that solves marginally more tasks.
+
+**And a direction worth stating plainly: SFT did not make the agent cheaper.** Tool calls per episode
+rose 16.8 → 20.8 and generated tokens 12,239 → 13,162. It became more thorough, not leaner. Anyone
+reading this hoping for a token-efficiency result from fine-tuning should read the cap ablation
+instead.
+
+## Reproducing it
+
+```bash
+# Train (1x H200, 16.8 min after model load; all downloads public)
+torchrun --nproc_per_node=1 scripts/training/sft.py \
+    halo-harbor-env/configs/gemma4-26b-a4b-harbor-sft-submission.yaml
+
+# Score base and adapter on the 45 held-out tasks
+SEEDS=4 THINKING_CAP=2048 bash halo-harbor-env/scripts/eval_heldout.sh \
+    DarshanAdiga/gemma4-26b-a4b-harbor-sft-lora
 ```
-title            one line, what you did
-description      a short paragraph. Say plainly if the result is negative.
-run.command      ONE command that reproduces your headline. Minutes, not hours.
-run.config       the config it reads
-run.gpus         1 to 8, one node
-run.hardware     H100 | H200 | B200 | B300 | RTX 6000 PRO   (you are ranked per type)
-run.minutes      how long that command takes
-result.metric    e.g. "held-out task solve rate"
-result.unit      e.g. "fraction of tasks solved"
-result.baseline  the number WITHOUT your change
-result.value     the same WITH it
-result.repeats   AT LEAST 3 per side
-result.seed      the training seed
-result.conditions everything that fixes the measurement
-result.points    every other measured pair, one line each
-finetune.checkpoint    public HF repo
-finetune.recipe        the Halo config you trained with
-finetune.command       the training command you ran
-finetune.dataset       public HF dataset
-finetune.dataset_code  path of the code that built it
-finetune.generated_with  models that generated data, "<service>: <model>", [] if none
-finetune.eval_command  ONE command that scores a model. Judges run it on the base AND yours, 3 seeds.
-finetune.eval_data     where the eval data is
-builds_on        anyone else's work you reused. Your halo-harbor-env builds on Harbor: say so.
-partner.used     which platforms, and what ran there
-notes / limitations    where the caveats go
-```
 
-## C. Six things specific to your line
+The eval script pulls the task pack from the public dataset, serves the base model under vLLM with the
+adapter as a LoRA on the same server, plays every task `SEEDS` times, and grades each episode with the
+task's own tests in a fresh sandbox. Both sides are scored in one job against one server.
 
-**1. A negative result is a legitimate entry, so report it as the headline.**
-Base 34.4% to GRPO 33.3%, diff −1.1 points, CI [−5.6, +3.3]. Put those in `baseline` and
-`value` and say in `description` that post-training did not move it. `AGENTS.md:78` says
-never round in your favour; a confidence interval spanning zero reported as a win is the
-clearest way to lose a judge's trust. If your pending rejection-sampling SFT lands positive
-before the cutoff, that becomes the headline instead and the GRPO rows move to `points`.
+## Artifacts
 
-**2. Your environment is probably the stronger contribution. Say so.**
-`halo-harbor-env`, Harbor to Halo, **0 lines changed in `halo/`**, shared as `v0.3.0-beta`.
-`AGENTS.md:181` scores how small and modular a change is and whether it could merge into
-Halo. A self-contained package touching nothing under `halo/` is exactly the shape they
-reward. Put it in `title` and `description`, not buried in `notes`.
+`competition/artifacts/` holds 24 files, 15.7 MB gzipped, with `INDEX.md` mapping each file to the
+number it backs and `SHA256SUMS` covering all of them. Every headline figure in the manifest was
+**recomputed from the raw episode JSONL**, not copied from a log — 0.4000 and 0.4358 over 180 episodes
+per side, with both confidence intervals reproducing from `eval/sft4/*.jsonl.gz`.
 
-**3. The reasoning cap is an inference-time result, so keep it out of `result`.**
-`result.baseline` and `result.value` are the base model and your post-trained model. A
-2,048-token cap cutting tokens 14% (CI [−3,423, −663]) with solve rate unchanged is not
-post-training, so it belongs in `points` and `notes`. It is a real finding and two other
-lines on this team measured the same shape, so it is worth the writeup — just not the
-headline field of a post-training track.
+One gap, stated rather than hidden: `INDEX.md` lists `eval/sft4/*.log` files that are not in the
+folder. The headline rests on the two `.jsonl.gz` episode files, which are the raw data the logs
+would only have summarized.
 
-**4. The 41% wall-clock timeouts need to be in `limitations`, in your own words.**
-An eval where 41% of episodes hit the limit partly measured server load. You already know
-this and have moved to grading at cut-off. Say it before a judge finds it. It also explains
-why a 1.1-point difference was never resolvable, which protects the negative result from
-reading as a weak experiment.
+## Published
 
-**5. The test-file-writing audit belongs in the submission, not just the report.**
-38 of 176 collected solves wrote to the repo's own test files and you excluded them; 51
-solved without running tests. That is reward-hacking detection with numbers, and judges
-look for exactly this. One short section.
+| | |
+|---|---|
+| Adapter | `DarshanAdiga/gemma4-26b-a4b-harbor-sft-lora` |
+| SFT data | `datasets/DarshanAdiga/halo-ftgemma-sft-rows` (606 rows, 551 after length filtering) |
+| Task pack | `datasets/DarshanAdiga/halo-harbor-ut2-pack` |
+| Run records | `datasets/DarshanAdiga/halo-ftgemma-runs` (episodes + trajectories) |
+| Writeup | `spaces/DarshanAdiga/halo-gemma-adg` |
 
-**6. `repeats` is at least 3 and you currently have 2 seeds.**
-45 tasks x 2 seeds. The manifest wants 3 per side. Your held-out eval at 4 seeds is pending;
-if it lands, use it.
+Trajectories were scrubbed before publishing: 327 images removed, e-mails, names and paths redacted.
+`detect-secrets` and key regexes found no real credentials; `trufflehog` v3.100.1 reported 0 verified
+findings over the unpacked trajectories and over `competition/artifacts`.
 
-## D. Before anything becomes public
+## Platforms used
 
-**Scan for credentials.** `AGENTS.md:106`. This is not hypothetical: our own
-`trajectories.tar.gz` on a **public** HuggingFace dataset carried a live API key in full,
-ten times, across two of eight files, because raw session logs had captured a key pasted
-into a chat weeks earlier. Found only by scanning before the fork went public, and the key
-still had to be revoked, because the pre-redaction revision stays on the Hub and keeps
-serving the old bytes. Your trajectories and sandbox logs are exactly this shape.
+- **Modal** — about **$75**, **~3,300 agent episodes**: the GRPO rollouts plus most evaluation and
+  difficulty-screening episodes, on H200.
+- **OpenRouter** — **under $5**: task triage and difficulty screening.
+- **White Circle** — **5 safety policies created** for the agent's tool-use transcripts. Scoring the
+  trajectories through them was blocked by the per-second rate limit, so **no scores are reported**.
 
-Decompress archives and scan inside them. Scan at least: `sk-ant-`, `hf_`, `AKIA`,
-`gh[pousr]_`, OpenRouter `v1-<64 hex>`, bearer headers, `BEGIN ... PRIVATE KEY`.
+GPU training ran on HuggingFace Jobs (about **$138**) on teammate-provided credit. HF Jobs is not a
+partner track, so it is listed as execution only and claimed for nothing.
 
-**Check sizes.** `AGENTS.md:103` — a file over 10 MB is left out of the App's copy, and the
-files a submission changes stay under 100 MB together, history included. A large file
-committed and later deleted still counts. Link checkpoints and datasets, do not commit them.
+## Team
 
-## E. Measurement notes from our line, so you do not rediscover them
-
-- Sampling at temperature 0.7 moved **one unchanged model 2.6 to 5.1 points** between seeds
-  on a single split. Greedy removed nearly all of it: 155 of 156 tasks had zero spread over
-  three seeds.
-- A residual survives even greedy. Our own reproduce command, run twice from a clean clone,
-  gave **0.8782** and **0.8803** against **0.8718** from the harness that fills our manifest.
-  Matching the serving flags did not close it. Both clean-clone runs came in **above** the
-  harness, so the drift was one-sided. We report the lowest of the three.
-- Verify the reproduce command from a **clean clone**, not your working tree. Ours sampled
-  at 0.7 while the manifest reported greedy, so it would not have reproduced its own number.
-  We only found that by running it the way a judge will.
-
-## F. Deadline
-
-**Dec 13, 11:59 PM PT = Dec 14, 07:59 UTC.** `AGENTS.md:217`: what counts is when the App
-**first sees** the commit, and it polls about every 30 minutes. Nothing pushed after the
-cutoff counts, on GitHub or on HuggingFace. Push early; you can keep editing.
+Team lead **@adityakm24**; this track's work is **Darshan Adiga**'s (`@AdigaDarshan` on GitHub,
+`DarshanAdiga` on HuggingFace). The team is `@adityakm24`, `@binga`, `@narayanasastry-rvds`,
+`@AdigaDarshan` — four, the cap. Sibling tracks from the same team: `ft-hf` (Qwen3-4B), `ft-mistral`
+(Mistral-7B), `ft-inkling` (Inkling 2 Mini Base), each on its own branch with its own manifest.
 
 ## Acknowledgment
 
-<!-- Darshan: your GitHub handle and the date, per AGENTS.md:42. -->
+- Accepted to the Halo Competition; the Competition Terms and the `competition` branch README have
+  been read.
+- The cutoff is **Dec 13, 11:59 PM PT (Dec 14, 07:59 UTC)**. Final code must be in the public fork
+  before it, and nothing pushed later counts, on GitHub or on HuggingFace. (The `AGENTS.md` checked in
+  at this branch's base commit still says Dec 10 CET; it moved on Dec 6, and the date above is
+  current — `README.md:28`, `README.md:68`, `AGENTS.md:37`, `AGENTS.md:218`.)
+- The GitHub App is installed on the private copy under "Only select repositories"; it polls about
+  every 30 minutes and what counts is when it first sees a commit.
+- The submission is the public fork with `competition/submission.yaml` and this file filled in. Public
+  code and a public writeup are conditions of any prize.
+- The team is at most four people, named above.
+
+- Rules read and accepted by: **@AdigaDarshan, 2026-12-13**
