@@ -1,0 +1,2 @@
+base  episodes=90 valid=74 solve=0.351 calls=14.8 calls_solved=14.4 tokens=13056 wall=389s
+lora  episodes=90 valid=72 solve=0.417 calls=15.8 calls_solved=14.6 tokens=13171 wall=395s

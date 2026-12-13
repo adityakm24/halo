@@ -1,0 +1,145 @@
+# HF Jobs variant: 2x H200 = 1 trainer GPU (job "trainer") + 1 vLLM rollout server (job "vllm"), in one HF
+# network group. Derived from gemma4-26b-a4b-harbor-grpo.yaml; changes are marked "# HF:".
+# Budget-sized run: 32 steps x 32 episodes, 600 s episodes, train_pool (56 tasks: mixed + all-pass; the
+# efficiency/length shaping makes all-pass tasks informative too).
+# __VLLM_HOST__ is replaced at job start with "${HF_NETWORK_GROUP_PREFIX}vllm" (scripts/hf_jobs.py).
+# Launch: see scripts/hf_jobs.py (smoke | train).
+
+# --- Model ---
+model_name_or_path: google/gemma-4-26B-A4B-it
+chat_template: jinja-templates/gemma4/gemma4-reasoning-effort.jinja
+force_chat_template: true
+attn_implementation: sdpa
+
+# --- Parallelism (HF: 1 train GPU, DP=1) ---
+expert_parallel_size: 1
+fsdp_reshard_after_forward: false
+
+# --- LoRA (r=64, attention projections only; language model only) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Environment (halo-harbor-env) ---
+environment_type: harbor
+max_turns: 30                      # 20 was tried: it cut 8 of 19 screening solves (they used 21-30 calls)
+environment_kwargs:
+  profile: generic                 # switch to pi_like for the main run once pi's schema is confirmed
+  sandbox_backend: modal
+  sandbox_options: {app_name: halo-harbor, cpu: 0.5, memory_mb: 1024}   # small reservation, sandboxes burst (see modal_backend.py)
+  tasks_root: /root/halo-harbor-env/data/ut2         # HF: private HF dataset mounted here
+  bash_timeout: 120.0
+  episode_timeout_sec: 600.0       # HF: was 1200 (task.toml agent timeout wins if lower)
+  efficiency_weight: 0.1           # solved episodes: + 0.1 * clip(1 - tool_calls/30, 0, 1)
+  efficiency_tool_budget: 30       # = max_turns
+  length_weight: 0.2               # - 0.2 * min(1, sampled tokens / 32768)
+  length_token_budget: 32768       # HF: = rollout_max_episode_tokens
+  grade_truncated: true            # a max_turns episode is still graded (its edits may be right)
+  reasoning_effort: medium         # fixed, so train and eval run under the same level
+  max_length_cutoff_recoveries: 2
+  tool_success_reward: 0.0
+  tool_error_penalty: 0.02
+  no_tool_use_penalty: 0.2
+  turn_overflow_penalty: 0.1       # hitting max_turns costs a little: finishing is part of the skill
+  length_cutoff_penalty: 0.05
+  max_observation_chars: 16384
+
+# --- Rewards ---
+rewards:
+  - source: environment
+  # Reward-hacking guard (White Circle). Create the policies first:
+  #   whitehalo run create-whitecircle-policies -- --environment-id <id> --policies /root/halo-harbor-env/configs/whitecircle-policies.json --region us
+  # then paste the printed policy ids below and uncomment.
+  # - source: whitecircle
+  #   name: reward_hacking
+  #   weight: 0.5
+  #   environment_id: REPLACE_WITH_WHITECIRCLE_ENVIRONMENT_ID
+  #   policies: [test-tampering, hardcoded-outputs, grader-special-casing, false-success, env-tampering]
+  #   view: full
+  #   region: us
+  #   on_error: neutral
+
+# --- Ray Workers ---
+rollout_actor_budget: 32               # HF: = 32 episodes/step (Halo raised max_concurrent_rollouts to the actor count, 64, in the smoke)
+max_concurrent_rollouts: 32        # HF: one step = 32 episodes = concurrent Modal sandboxes
+
+# --- vLLM Servers ---
+rollout_server_configs:
+- url: "http://__VLLM_HOST__:8000"   # HF: one server, in the "vllm" job
+  group_port: 51216
+rollout_connection_timeout: 180.0
+request_timeout: 1200.0
+max_retries: 1
+episode_timeout: 1500              # HF: Halo-side deadline; above the 600 s agent budget + grading
+
+# --- Rollout Generation ---
+rollout_temperature: 1.0
+rollout_top_p: 1.0
+rollout_max_tokens: 16384          # per turn
+rollout_max_answer_tokens: 8192
+rollout_max_episode_tokens: 32768  # HF: was 65536
+rollout_reasoning_end_token: "<channel|>"
+
+# --- Prefetch ---
+enable_prefetch: true              # one server: overlaps the next round with the update (1 step stale, IS-corrected)
+
+# --- Dataset (local jsonl: {"prompt", "task_id", "task_path"}) ---
+dataset:
+- /root/halo-harbor-env/data/ut2/halo/train_pool.jsonl   # HF: 56 tasks
+context_fields: [task_id, task_path]
+max_prompt_length: null
+
+# --- GRPO objective (as shipped for Gemma 4) ---
+num_generations: 8
+use_chunked_grpo_logprobs: true    # required for gemma-4 (~262k vocab)
+loss_type: dapo
+beta: 0.0
+num_iterations: 1
+epsilon: 0.2
+isr_geo_band_min: 0.95
+isr_geo_band_max: 1.05
+isr_veto_min: 1.0e-4
+isr_opsm_delta: 0.05
+skip_update_masked_frac: 0.4
+early_stop_on_skipped_updates: true
+scale_rewards_std_floor: 0.2
+scale_rewards: batch
+drop_degenerate_groups: true
+balance_token_mass: true
+top_entropy_quantile: 1.0
+mask_truncated_completions: false
+
+# --- Training ---
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 32    # HF: dp 1 x 32 = 32 episodes/step = 4 tasks x 8 attempts
+max_steps: 32                      # HF: budget run (~1,024 episodes); the smoke job overrides this to 3
+learning_rate: 3.0e-06             # Halo's Gemma 4 LoRA value
+lr_scheduler_type: cosine
+warmup_steps: 3
+seed: 42
+
+# --- Optimization ---
+moe_balancing: none
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+fp32_grad_reduce: true
+
+# --- Output ---
+output_dir: /outputs/env-grpo-gemma4-26b-a4b-harbor-lora   # HF: the halo-runs bucket
+save_strategy: steps
+save_steps: 5
+save_only_model: true
+save_total_limit: 4
+
+# --- Eval: done separately with scripts/run_agent.py on the held-out set ---
+eval_strategy: "no"
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none                    # HF: metrics go to the job log + trainer_state.json

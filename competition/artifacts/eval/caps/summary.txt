@@ -1,0 +1,3 @@
+base-nocap   episodes=90 valid=89 solve=0.427 calls=16.5 calls_solved=16.1 tokens=14388 wall=328s
+base-cap2048 episodes=90 valid=90 solve=0.467 calls=16.7 calls_solved=16.2 tokens=12539 wall=299s
+base-cap1024 episodes=90 valid=90 solve=0.433 calls=18.9 calls_solved=17.6 tokens=11254 wall=273s

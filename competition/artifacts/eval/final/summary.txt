@@ -1,0 +1,3 @@
+base  episodes=90 valid=90 solve=0.344 calls=15.5 calls_solved=13.9 tokens=13087 wall=356s
+run1  episodes=90 valid=89 solve=0.281 calls=15.1 calls_solved=13.4 tokens=13233 wall=357s
+run2  episodes=90 valid=90 solve=0.333 calls=15.2 calls_solved=15.3 tokens=12701 wall=347s
