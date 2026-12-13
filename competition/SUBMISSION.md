@@ -83,6 +83,7 @@ omission.
 
 ## Artifacts
 
+- Writeup: https://huggingface.co/spaces/binga/ft-inkling-writeup
 - Adapter: https://huggingface.co/binga/inkling2-mini-base-cyber-auth-sft
 - Eval runs: https://huggingface.co/datasets/binga/cyber-auth-inkling2-mini-base-eval-runs
 - Training rows: https://huggingface.co/datasets/adityakm24/cyber-auth-halo-dataset
